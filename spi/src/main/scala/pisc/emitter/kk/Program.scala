@@ -503,7 +503,7 @@ object Program:
               it.copy(paramss = List(parʹ :: Nil), body = Term.Block(`val` ::: stats))
           }
 
-          val πʹ = π.copy(name = λ.copy(`val` = Symbol(par))(using None))(π.υidυ)
+          val πʹ = π.cc(name = λ.copy(`val` = Symbol(par))(using None))()
 
           val `πʹ.emit` = πʹ.emitʹ(Nil)._2
 

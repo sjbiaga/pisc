@@ -81,7 +81,7 @@ function spi() {
         scala)
             set ${srcs#?} ../${emit}/spi.scala  ../${emit}/dump.scala ../${emit}/loop.scala ../${emit}/stats.scala ../${emit}/traces.scala
             scala-cli run "$@" $deps \
-                          -q -O -nowarn -S 3.10.2-RC1 \
+                          -q -O -nowarn -S 3.10.2-RC2 \
                           --dep org.scalanlp::breeze:2.1.0 \
                           --dep com.github.blemale::scaffeine:5.3.0 \
                           --dep eu.timepit::refined:0.11.4 \
@@ -125,7 +125,7 @@ function spi_() {
         ce|cef)
             local deps='--dep org.typelevel::cats-effect:3.7.1
                         --dep io.circe::circe-generic:0.14.17
-                        --dep org.gnieh::fs2-data-json-circe:1.14.1
+                        --dep org.gnieh::fs2-data-json-circe:1.15.0
                         --dep org.http4s::http4s-circe:0.23.39
                         --dep org.http4s::http4s-dsl:0.23.39
                         --dep org.http4s::http4s-ember-client:0.23.39
@@ -136,7 +136,7 @@ function spi_() {
         cot)
             local deps='--dep org.typelevel::cats-effect:3.7.1
                         --dep io.circe::circe-generic:0.14.17
-                        --dep org.gnieh::fs2-data-json-circe:1.14.1
+                        --dep org.gnieh::fs2-data-json-circe:1.15.0
                         --dep org.http4s::http4s-circe:0.23.39
                         --dep org.http4s::http4s-dsl:0.23.39
                         --dep org.http4s::http4s-ember-client:0.23.39
@@ -165,7 +165,7 @@ function spi_() {
             local deps='--dep co.fs2::fs2-core:3.16.0
                         --dep dev.zio::zio-interop-cats:23.1.0.15
                         --dep io.circe::circe-generic:0.14.17
-                        --dep org.gnieh::fs2-data-json-circe:1.14.1
+                        --dep org.gnieh::fs2-data-json-circe:1.15.0
                         --dep org.http4s::http4s-circe:0.23.39
                         --dep org.http4s::http4s-dsl:0.23.39
                         --dep org.http4s::http4s-ember-client:0.23.39
@@ -202,7 +202,7 @@ function spi_() {
         scala)
             set ${srcs#?} ../${emit}/spi_.scala  ../${emit}/dump_.scala ../${emit}/loop_.scala ../${emit}/stats_.scala ../${emit}/traces_.scala
             scala-cli run "$@" $deps \
-                          -q -O -nowarn -S 3.10.2-RC1 \
+                          -q -O -nowarn -S 3.10.2-RC2 \
                           --dep org.scalanlp::breeze:2.1.0 \
                           --dep com.github.blemale::scaffeine:5.3.0 \
                           --dep eu.timepit::refined:0.11.4 \
@@ -211,7 +211,7 @@ function spi_() {
                           --dep org.apache.avro:avro:1.12.2 \
                           --dep io.confluent:kafka-avro-serializer:8.4.1,exclude=org.apache.kafka%kafka-clients \
                           --dep com.rabbitmq:amqp-client:5.38.0 \
-                          --dep software.amazon.awssdk:sqs:2.59.9 \
+                          --dep software.amazon.awssdk:sqs:2.59.15 \
                           ${args#?} \
                           2>&1
 #                          -Dpisc.stochastic.communications.bind.address=localhost \

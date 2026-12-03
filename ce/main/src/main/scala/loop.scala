@@ -359,7 +359,7 @@ package object `Π-loop`:
                               yield
                                 ()
                         }
-                  } >> IO.pure(true)
+                  }.void
               )
       _    <- IO.cede >> loop0(parameters, started, feedback)
     yield

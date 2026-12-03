@@ -82,7 +82,8 @@ abstract trait Meta extends shared.Meta:
                 Term.ForYield(List(head), Lit.Unit())
           case it @ (init :+ last) =>
             last match
-              case Enumerator.Generator(Pat.Wildcard(), Term.Select(Term.Name(`\\`), Term.Name("unit" | "cede"))) =>
+              case Enumerator.Generator(Pat.Wildcard(), Term.Select(Term.Name(`\\`), Term.Name("unit" | "cede" | "yieldNow")))
+                 | Enumerator.Generator(Pat.Wildcard(), Term.Apply(Term.Select(Term.Name(`\\`), Term.Name(`\\\\`)), Lit.Unit() :: Nil)) =>
                 `for * yield ()`(init*)
               case _ =>
                 Term.ForYield(it.toList, Lit.Unit())

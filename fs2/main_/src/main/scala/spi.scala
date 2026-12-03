@@ -112,8 +112,10 @@ package object sΠ:
     */
   final class ν[F[_]: Async]:
 
+    private[sΠ] def apply(): F[`()`[F]] = Semaphore[F](1).map(Some(_))
+
     def map[B](f: `()`[F] => B): Stream[F, B] = flatMap(f andThen Stream.emit[F, B])
-    def flatMap[B](f: `()`[F] => Stream[F, B]): Stream[F, B] = Stream.eval(Semaphore[F](1)).map(Some(_)).flatMap(f(_))
+    def flatMap[B](f: `()`[F] => Stream[F, B]): Stream[F, B] = Stream.eval(this()).flatMap(f)
 
 
   /**
@@ -390,7 +392,7 @@ package object sΠ:
                   cb_fb_in <- continue.get.flatMap(_.get)
                   _        <- Deferred[F, Option[<>[F]]] >>= continue.set
                   _        <- enabled.set(false)
-                  eth      <- Semaphore[F](1).map(Some(_))
+                  eth      <- ν[F]()()
                   it       <- if cb_fb_in eq None then +.release >> -.await >> Async[F].pure(None)
                               else
                                 val (cbarrier, fiber, input, s) = cb_fb_in.get
@@ -704,7 +706,7 @@ package object sΠ:
                                         .ifM(Stream.eval(-.await) >> Stream.empty, Stream.unit)
                         else Stream.unit
             timeset   =  Async[F].realTime.map(_.toMillis) >>= timestamp.set
-            _  <- Stream.repeatEval {
+            it <- Stream.repeatEval {
               for
                 _        <- enabled.get >>= +.acquire.unlessA
                 _        <- enabled.get >>= timeset.unlessA
@@ -726,11 +728,10 @@ package object sΠ:
                 it       <- if cb_fb_in eq None then +.release >> -.await >> Async[F].pure(None)
                             else
                               val (cbarrier, fiber, _, s) = cb_fb_in.get
-                              (cbarrier.await >> fiber.join >> *.set(s).unlessA(s.isEmpty) >> `[]`.set(s)).as(Some(()))
+                              (cbarrier.await >> fiber.join >> *.set(s).unlessA(s.isEmpty) >> `[]`.set(s) >> result.get).map(Some(_))
               yield
                 it
-            }.takeWhile(_.isDefined)
-            it <- Stream.eval(result.get)
+            }.takeWhile(_.isDefined).map(_.get)
             _  <- Stream.eval(sleep)
             _  <- Stream.eval(+.release)
           yield
@@ -739,7 +740,7 @@ package object sΠ:
         /**
           * input w/ code
           */
-        def input[T](rate: Rate)(key: String)(sleep: F[Unit])(code: T => F[T])(! : Boolean, ? : Deferred[F, Boolean], - : CyclicBarrier[F], + : Semaphore[F], * : Ref[F, `[]`])
+        def input[T](rate: Rate)(key: String)(code: T => F[T])(sleep: F[Unit])(! : Boolean, ? : Deferred[F, Boolean], - : CyclicBarrier[F], + : Semaphore[F], * : Ref[F, `[]`])
                     (using % : %[F], / : /[F], \ : \[F])
                     (implicit `π-elvis`: `Π-Map`[String, `Π-Set`[String]],
                               ^ : String, `[]`: `Π-FiberLocal`[F, `[]`]): Stream[F, `()`[F]] =
@@ -761,7 +762,7 @@ package object sΠ:
                                         .ifM(Stream.eval(-.await) >> Stream.empty, Stream.unit)
                         else Stream.unit
             timeset   =  Async[F].realTime.map(_.toMillis) >>= timestamp.set
-            _  <- Stream.repeatEval {
+            it <- Stream.repeatEval {
               for
                 _        <- enabled.get >>= +.acquire.unlessA
                 _        <- enabled.get >>= timeset.unlessA
@@ -783,11 +784,10 @@ package object sΠ:
                 it       <- if cb_fb_in eq None then +.release >> -.await >> Async[F].pure(None)
                             else
                               val (cbarrier, fiber, _, s) = cb_fb_in.get
-                              (cbarrier.await >> fiber.join >> *.set(s).unlessA(s.isEmpty) >> `[]`.set(s)).as(Some(()))
+                              (cbarrier.await >> fiber.join >> *.set(s).unlessA(s.isEmpty) >> `[]`.set(s) >> result.get.map(_.`()`[T]).flatMap((code andThen exec)(_).map(new `()`[F](_)))).map(Some(_))
               yield
                 it
-            }.takeWhile(_.isDefined)
-            it <- Stream.eval(result.get).map(_.`()`[T]).evalMap((code andThen exec)(_).map(new `()`[F](_)))
+            }.takeWhile(_.isDefined).map(_.get)
             _  <- Stream.eval(sleep)
             _  <- Stream.eval(+.release)
           yield
@@ -815,7 +815,7 @@ package object sΠ:
         def apply[T](rate: Rate)(key: String)(code: T => F[T])(! : Boolean, ? : Deferred[F, Boolean], - : CyclicBarrier[F], + : Semaphore[F], * : Ref[F, `[]`])
                     (using %[F], /[F], \[F])
                     (using `Π-Map`[String, `Π-Set`[String]], String, `Π-FiberLocal`[F, `[]`]): Stream[F, `()`[F]] =
-          input[T](rate)(key)(Async[F].unit)(code)(!, ?, -, +, *)
+          input[T](rate)(key)(code)(Async[F].unit)(!, ?, -, +, *)
 
         /**
           * modulo replication input guard w/ pace w/ code
@@ -823,7 +823,7 @@ package object sΠ:
         def apply[T](rate: Rate, pace: FiniteDuration)(key: String)(code: T => F[T])(! : Boolean, ? : Deferred[F, Boolean], - : CyclicBarrier[F], + : Semaphore[F], * : Ref[F, `[]`])
                     (using %[F], /[F], \[F])
                     (using `Π-Map`[String, `Π-Set`[String]], String, `Π-FiberLocal`[F, `[]`]): Stream[F, `()`[F]] =
-          input[T](rate)(key)(Async[F].sleep(pace))(code)(!, ?, -, +, *)
+          input[T](rate)(key)(code)(Async[F].sleep(pace))(!, ?, -, +, *)
 
       object `(ν)`:
 
@@ -864,7 +864,7 @@ package object sΠ:
                 cb_fb_in <- continue.get.flatMap(_.get)
                 _        <- Deferred[F, Option[<>[F]]] >>= continue.set
                 _        <- enabled.set(false)
-                eth      <- Semaphore[F](1).map(Some(_))
+                eth      <- ν[F]()()
                 it       <- if cb_fb_in eq None then Async[F].pure(None)
                             else
                               val (cbarrier, fiber, input, s) = cb_fb_in.get
@@ -1119,7 +1119,7 @@ package object sΠ:
           if cb_fb_in ne None
           timeset   =  Async[F].realTime.map(_.toMillis) >>= timestamp.set
           *  <- Stream.eval(Ref[F].of(null: `[]`))
-          _  <- Stream.repeatEval {
+          it <- Stream.repeatEval {
             for
               _        <- enabled.get >>= timeset.unlessA
               _        <- enabled.get >>= \{
@@ -1140,11 +1140,10 @@ package object sΠ:
               it       <- if cb_fb_in eq None then Async[F].pure(None)
                           else
                             val (cbarrier, fiber, _, s) = cb_fb_in.get
-                            (cbarrier.await >> fiber.join >> *.set(s).unlessA(s.isEmpty) >> `[]`.set(s)).as(Some(()))
+                            (cbarrier.await >> fiber.join >> *.set(s).unlessA(s.isEmpty) >> `[]`.set(s) >> result.get).map(Some(_))
             yield
               it
-          }.takeWhile(_.isDefined)
-          it <- Stream.eval(result.get)
+          }.takeWhile(_.isDefined).map(_.get)
         yield
           it
 
@@ -1382,8 +1381,7 @@ package object sΠ:
         cb_fb_in <- Stream.eval(deferred.get)
         if cb_fb_in ne None
         (cbarrier, fiber, _, s) = cb_fb_in.get
-        _  <- Stream.eval(cbarrier.await >> fiber.join >> `[]`.set(s))
-        it <- Stream.eval(result.get)
+        it <- Stream.eval(cbarrier.await >> fiber.join >> `[]`.set(s) >> result.get)
       yield
         it
 

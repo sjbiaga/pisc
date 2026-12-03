@@ -474,7 +474,7 @@ object Program:
 
           val sem = if parallelism < 0 then null else id
 
-          val πʹ = if λ.`type`.isDefined then π.copy(name = λ.copy()(using None))(π.υidυ) else π
+          val πʹ = if λ.`type`.isDefined then π.cc(name = λ.copy()(using None))() else π
 
           var `!.π⋯` = πʹ.emit :+ ^._1 :+ `_ <- *`(Term.Apply(Term.Apply(\(υidυ), Term.ArgClause(arg :: Nil)),
                                                               Term.ArgClause(^._2 :: Nil, Some(Mod.Using()))))

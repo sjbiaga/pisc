@@ -28,14 +28,14 @@
 
 package pisc
 package emitter
-package zs
+package fs2
 
 import scala.meta.*
 import dialects.Scala3
 
 import parser.Calculus.*
 import parser.Encoding.*
-import zs.Meta.*
+import fs2.Meta.*
 
 
 object Program:
@@ -62,9 +62,9 @@ object Program:
               case +(∥(`.`(?:(((lhs, rhs), mismatch), t, None)))) =>
                 if mismatch
                 then
-                  `if * then … else …`(====(lhs, rhs), `_ <- ZStream.fromZIO(*)`(`π-exclude`(t.enabled)), cases(t))
+                  `if * then … else …`(====(lhs, rhs), `_ <- liftF(*)`(`π-exclude[F]`(t.enabled)), cases(t))
                 else
-                  `if * then … else …`(====(lhs, rhs), cases(t), `_ <- ZStream.fromZIO(*)`(`π-exclude`(t.enabled)))
+                  `if * then … else …`(====(lhs, rhs), cases(t), `_ <- liftF(*)`(`π-exclude[F]`(t.enabled)))
               case _ =>
                 sum.emit
 
@@ -87,14 +87,14 @@ object Program:
 
         case it: + if it.choices.forall { case ∥(`.`(?:(_, _, None))) => true case _ => false } =>
 
-          val zss = it.choices.foldRight(List[Term]())(_.emitʹ :: _)
+          val sfs = it.choices.foldRight(List[Term]())(_.emitʹ :: _)
 
-          * = `_ <- *`(`List( *, … ).collectAllPar`(zss*))
+          * = `_ <- *`(`List( *, … ).parSequence`(sfs*))
 
         case it: + =>
-          val zss = it.choices.foldRight(List[Term]())(_.emit :: _)
+          val sfs = it.choices.foldRight(List[Term]())(_.emit :: _)
 
-          * = `_ <- *`(`List( *, … ).collectAllPar`(zss*))
+          * = `_ <- *`(`List( *, … ).parSequence`(sfs*))
 
         /////////////////////////////////////////////////////////// summation //
 
@@ -105,9 +105,9 @@ object Program:
           * = operand.emit
 
         case it: ∥ =>
-          val zss = it.components.foldRight(List[Term]())(_.emit :: _)
+          val sfs = it.components.foldRight(List[Term]())(_.emit :: _)
 
-          * = `_ <- *`(`List( *, … ).collectAllPar`(zss*))
+          * = `_ <- *`(`List( *, … ).parSequence`(sfs*))
 
         ///////////////////////////////////////////////////////// composition //
 
@@ -123,20 +123,20 @@ object Program:
         // RESTRICTION | PREFIXES //////////////////////////////////////////////
 
         case ν(names*) =>
-          * = names.map { it => `* <- *`(it -> "ν") }.toList
+          * = names.map { it => `* <- *`(it -> `*[F]`("ν")) }.toList
 
         case it @ τ(r, Some((Left(enums), _))) =>
-          * = `_ <- *`(Term.Apply(Term.Apply(\("τ"), Term.ArgClause(rate(r.get) :: pace(Nil))),
+          * = `_ <- *`(Term.Apply(Term.Apply(Term.Apply(`*[F]`("τ"), Term.ArgClause(Nil)), Term.ArgClause(rate(r.get) :: pace(Nil))),
                                   Term.ArgClause(Lit.String(it.υidυ) :: Nil)))
-          * = * ::: `ZStream.fromZIO(…)`(enums)
+          * = * ::: `liftF(…)`(enums)
 
         case it @ τ(r, Some((Right(term), _))) =>
-          * = `_ <- *`(Term.Apply(Term.Apply(Term.Apply(\("τ"), Term.ArgClause(rate(r.get) :: pace(Nil))),
+          * = `_ <- *`(Term.Apply(Term.Apply(Term.Apply(Term.Apply(`*[F]`("τ"), Term.ArgClause(Nil)), Term.ArgClause(rate(r.get) :: pace(Nil))),
                                              Term.ArgClause(Lit.String(it.υidυ) :: Nil)),
                                   Term.ArgClause(term :: Nil)))
 
         case it @ τ(r, _) =>
-          * = `_ <- *`(Term.Apply(Term.Apply(\("τ"), Term.ArgClause(rate(r.get) :: pace(Nil))),
+          * = `_ <- *`(Term.Apply(Term.Apply(Term.Apply(`*[F]`("τ"), Term.ArgClause(Nil)), Term.ArgClause(rate(r.get) :: pace(Nil))),
                                   Term.ArgClause(Lit.String(it.υidυ) :: Nil)))
 
 
@@ -242,7 +242,7 @@ object Program:
 
           code match
             case Some((Right(term), _)) =>
-              * :+= `_ <- ZStream.fromZIO(*)`(term)
+              * :+= `_ <- liftF(*)`(term)
             case _ =>
 
         case _: π => ??? // caught by parser
@@ -253,7 +253,7 @@ object Program:
         // (MIS)MATCH | IF THEN ELSE | ELVIS OPERATOR //////////////////////////
 
         case ?:(((lhs, rhs), mismatch), t, f) =>
-          * = f.fold(`_ <- ZStream.fromZIO(*)`(`π-exclude`(t.enabled)): List[Enumerator])(_.emit)
+          * = f.fold(`_ <- liftF(*)`(`π-exclude[F]`(t.enabled)): List[Enumerator])(_.emit)
 
           if mismatch
           then
@@ -357,16 +357,16 @@ object Program:
 
           code match
             case Some((Left(enums), _)) =>
-              * = `_ <- *`(Term.Apply(Term.Apply(Term.Select("τ", "(!)"), Term.ArgClause(rate(r.get) :: pace(Nil))),
+              * = `_ <- *`(Term.Apply(Term.Apply(Term.Select(Term.Apply(`*[F]`("τ"), Term.ArgClause(Nil)), "(!)"), Term.ArgClause(rate(r.get) :: pace(Nil))),
                                       Term.ArgClause(Lit.String(it.υidυ) :: Nil)))
-              * = * ::: `ZStream.fromZIO(…)`(enums)
+              * = * ::: `liftF(…)`(enums)
             case Some((Right(term), _)) =>
               val expr = term
-              * = `_ <- *`(Term.Apply(Term.Apply(Term.Apply(Term.Select("τ", "(!)"), Term.ArgClause(rate(r.get) :: pace(Nil))),
+              * = `_ <- *`(Term.Apply(Term.Apply(Term.Apply(Term.Select(Term.Apply(`*[F]`("τ"), Term.ArgClause(Nil)), "(!)"), Term.ArgClause(rate(r.get) :: pace(Nil))),
                                                  Term.ArgClause(Lit.String(it.υidυ) :: Nil)),
                                       Term.ArgClause(expr :: Nil)))
             case _ =>
-              * = `_ <- *`(Term.Apply(Term.Apply(Term.Select("τ", "(!)"), Term.ArgClause(rate(r.get) :: pace(Nil))),
+              * = `_ <- *`(Term.Apply(Term.Apply(Term.Select(Term.Apply(`*[F]`("τ"), Term.ArgClause(Nil)), "(!)"), Term.ArgClause(rate(r.get) :: pace(Nil))),
                                       Term.ArgClause(Lit.String(it.υidυ) :: Nil)))
 
           * = * ::: sum.emit()
@@ -479,19 +479,19 @@ object Program:
           code match
             case Some((Left(enums), _)) =>
               * = `_ <- +`(-parallelism,
-                           Term.Apply(Term.Apply(Term.Select(Term.Select("τ", "(!)"), "(+)"), Term.ArgClause(rate(r.get) :: pace(Nil))),
+                           Term.Apply(Term.Apply(Term.Select(Term.Select(Term.Apply(`*[F]`("τ"), Term.ArgClause(Nil)), "(!)"), "(+)"), Term.ArgClause(rate(r.get) :: pace(Nil))),
                                       Term.ArgClause(Lit.String(it.υidυ) :: Nil)),
-                           `ZStream.fromZIO(…)`(enums) ::: sum.emit())
+                           `liftF(…)`(enums) ::: sum.emit())
             case Some((Right(term), _)) =>
               val expr = term
               * = `_ <- +`(-parallelism,
-                           Term.Apply(Term.Apply(Term.Apply(Term.Select("τ", "(!)"), Term.ArgClause(rate(r.get) :: pace(Nil))),
+                           Term.Apply(Term.Apply(Term.Apply(Term.Select(Term.Apply(`*[F]`("τ"), Term.ArgClause(Nil)), "(!)"), Term.ArgClause(rate(r.get) :: pace(Nil))),
                                                  Term.ArgClause(Lit.String(it.υidυ) :: Nil)),
                                       Term.ArgClause(expr :: Nil)),
                            sum.emit())
             case _ =>
               * = `_ <- +`(-parallelism,
-                           Term.Apply(Term.Apply(Term.Select("τ", "(!)"), Term.ArgClause(rate(r.get) :: pace(Nil))),
+                           Term.Apply(Term.Apply(Term.Select(Term.Apply(`*[F]`("τ"), Term.ArgClause(Nil)), "(!)"), Term.ArgClause(rate(r.get) :: pace(Nil))),
                                       Term.ArgClause(Lit.String(it.υidυ) :: Nil)),
                            sum.emit())
 
@@ -504,7 +504,7 @@ object Program:
 
           val sem = if parallelism < 0 then null else id
 
-          val πʹ = if λ.`type`.isDefined then π.copy(name = λ.copy()(using None))(π.υidυ) else π
+          val πʹ = if λ.`type`.isDefined then π.cc(name = λ.copy()(using None))() else π
 
           val `!.π⋯` =
             if parallelism < 0
@@ -512,8 +512,8 @@ object Program:
               πʹ.emit :+ ^._1 :+ `_ <- *`(Term.Apply(Term.Apply(\(υidυ), Term.ArgClause(arg :: Nil)),
                                                      Term.ArgClause(^._2 :: Nil, Some(Mod.Using()))))
             else
-              `_ <- *.acquire`(sem) :: `? <- *.orElseIfEmpty(….release)`(πʹ.emit, sem) ::: ^._1 :: `_ <- *`(Term.Apply(Term.Apply(\(υidυ), Term.ArgClause(arg :: Nil)),
-                                                                                                                       Term.ArgClause(^._2 :: Nil, Some(Mod.Using()))))
+              `_ <- *.acquire`(sem) :: `? <- *.ifEmpty(….release)`(πʹ.emit, sem) ::: ^._1 :: `_ <- *`(Term.Apply(Term.Apply(\(υidυ), Term.ArgClause(arg :: Nil)),
+                                                                                                                 Term.ArgClause(^._2 :: Nil, Some(Mod.Using()))))
 
           val `val` =
             λ.`type` match
@@ -526,7 +526,7 @@ object Program:
           val wrap = { (body: Term) => Term.Block(`val` :+ body) }
 
           val body =
-            `List( *, … ).collectAllPar`(
+            `List( *, … ).parSequence`(
               if parallelism < 0
               then sum.emit()
               else sum.emit() :+ `_ <- *.release`(sem),
@@ -535,10 +535,10 @@ object Program:
 
           if parallelism < 0
           then
-            * = `* <- *`(υidυ -> `\\.\\\\ { def *(*: ()): String ?=> ZStream[Any, Nothing, Unit] = …; * }`(υidυ -> par, wrap(body))) :: `!.π⋯`
+            * = `* <- *`(υidυ -> `\\.\\\\ { def *(*: ()[F]): String ?=> \\[F, Unit] = …; * }`(υidυ -> par, wrap(body))) :: `!.π⋯`
           else
             * = `* <- Semaphore(…)`(sem, parallelism) ::
-                `* <- *`(υidυ -> `\\.\\\\ { def *(*: ()): String ?=> ZStream[Any, Nothing, Unit] = …; * }`(υidυ -> par, wrap(body))) :: `!.π⋯`
+                `* <- *`(υidυ -> `\\.\\\\ { def *(*: ()[F]): String ?=> \\[F, Unit] = …; * }`(υidυ -> par, wrap(body))) :: `!.π⋯`
 
         case !(parallelism, given Option[(Long, String)], Some(μ), sum) =>
           val υidυ = id
@@ -551,11 +551,11 @@ object Program:
               μ.emit :+ ^._1 :+ `_ <- *`(Term.Apply(Term.Apply(\(υidυ), Term.ArgClause(Nil)),
                                                     Term.ArgClause(^._2 :: Nil, Some(Mod.Using()))))
             else
-              `_ <- *.acquire`(sem) :: `? <- *.orElseIfEmpty(….release)`(μ.emit, sem) ::: ^._1 :: `_ <- *`(Term.Apply(Term.Apply(\(υidυ), Term.ArgClause(Nil)),
+              `_ <- *.acquire`(sem) :: `? <- *.ifEmpty(….release)`(μ.emit, sem) ::: ^._1 :: `_ <- *`(Term.Apply(Term.Apply(\(υidυ), Term.ArgClause(Nil)),
                                                                                                                 Term.ArgClause(^._2 :: Nil, Some(Mod.Using()))))
 
           val body =
-            `List( *, … ).collectAllPar`(
+            `List( *, … ).parSequence`(
               if parallelism < 0
               then sum.emit()
               else sum.emit() :+ `_ <- *.release`(sem),
@@ -564,10 +564,10 @@ object Program:
 
           if parallelism < 0
           then
-            * = `* <- *`(υidυ -> `\\.\\\\ { def *(): String ?=> ZStream[Any, Nothing, Unit] = …; * }`(υidυ, body)) :: `!.μ⋯`
+            * = `* <- *`(υidυ -> `\\.\\\\ { def *(): String ?=> \\[F, Unit] = …; * }`(υidυ, body)) :: `!.μ⋯`
           else
             * = `* <- Semaphore(…)`(sem, parallelism) ::
-                `* <- *`(υidυ -> `\\.\\\\ { def *(): String ?=> ZStream[Any, Nothing, Unit] = …; * }`(υidυ, body)) :: `!.μ⋯`
+                `* <- *`(υidυ -> `\\.\\\\ { def *(): String ?=> \\[F, Unit] = …; * }`(υidυ, body)) :: `!.μ⋯`
 
         case _ : ! => ??? // caught by 'parse'
 
@@ -605,6 +605,10 @@ object Program:
 
   final class Main:
 
+    implicit private def `*[F]`(* : List[Enumerator]): Term =
+      if *.nonEmpty then `for *[F] yield ()`(* *)
+      else \(`_ <- \\.unit`)
+
     def apply(prog: List[Bind]): List[Stat] =
       val id = new helper.υidυ
 
@@ -617,7 +621,7 @@ object Program:
       val `^-υidυ` = id()
 
       given (Enumerator.Generator, Term.Name) =
-        (`* <- ZStream.fromZIO(*)`(`^-υidυ` -> \("π-uuid")), \(`^-υidυ`))
+        (`* <- liftF(*)`(`^-υidυ` -> Term.ApplyType(\("π-uuid"), Type.ArgClause(\\("F") :: Nil))), \(`^-υidυ`))
 
       prog
         .map(_ -> _.emit(using id()).reset)

@@ -101,8 +101,10 @@ package object sΠ:
     */
   object ν:
 
+    private[sΠ] def apply(): UIO[`()`] = Semaphore[UIO](1).map(Some(_))
+
     def map[B](f: `()` => B): ZStream[Any, Nothing, B] = flatMap(f andThen ZStream.succeed)
-    def flatMap[B](f: `()` => ZStream[Any, Nothing, B]): ZStream[Any, Nothing, B] = ZStream.fromZIO(Semaphore[UIO](1)).map(Some(_)).flatMap(f(_))
+    def flatMap[B](f: `()` => ZStream[Any, Nothing, B]): ZStream[Any, Nothing, B] = ZStream.fromZIO(this()).flatMap(f)
 
 
   /**
@@ -151,6 +153,7 @@ package object sΠ:
               yield
                 ()
             }.repeat(Schedule.recurUntilZIO(_ => sr.get))
+            _  <- ZStream.fromZIO(sleep)
             _  <- ZStream.fromZIO(+.release)
           yield
             ()
@@ -333,7 +336,7 @@ package object sΠ:
                   cb_fb_in <- continue.get.flatMap(_.await)
                   _        <- Promise.make[Nothing, Option[<>]].flatMap(continue.set)
                   _        <- enabled.set(false)
-                  eth      <- Semaphore[UIO](1).map(Some(_))
+                  eth      <- ν()
                   _        <- if cb_fb_in eq None then sr.set(true) *> +.release *> -.await.exit *> ZIO.fail(None)
                               else
                                 val (cbarrier, fiber, input) = cb_fb_in.get
@@ -623,21 +626,20 @@ package object sΠ:
             _        <- if discard then ZStream.fromZIO(-.await.exit) else ZStream.unit
             if !discard
             sr <- ZStream.fromZIO(Ref.make(false))
-            _  <- ZStream.fromZIOOption {
+            it <- ZStream.fromZIOOption {
               for
                 _        <- +.acquire.unlessZIO(enabled.get)
                 _        <- \(%.update { m => m + (^ + key -> (true, m(^ + key).asInstanceOf[(Boolean, +)]._2)) }).unlessZIO(enabled.get)
                 cb_fb_in <- continue.get.flatMap(_.await)
                 _        <- Promise.make[Nothing, Option[<>]].flatMap(continue.set)
                 _        <- enabled.set(false)
-                _        <- if cb_fb_in eq None then sr.set(true) *> +.release *> -.await.exit *> ZIO.fail(None)
+                it       <- if cb_fb_in eq None then sr.set(true) *> +.release *> -.await.exit *> ZIO.fail(None)
                             else
                               val (cbarrier, fiber, _) = cb_fb_in.get
-                              cbarrier.await.exit *> fiber.join
+                              cbarrier.await.exit *> fiber.join *> result.get
               yield
-                ()
+                it
             }.repeat(Schedule.recurUntilZIO(_ => sr.get))
-            it <- ZStream.fromZIO(result.get)
             _  <- ZStream.fromZIO(sleep)
             _  <- ZStream.fromZIO(+.release)
           yield
@@ -646,7 +648,7 @@ package object sΠ:
         /**
           * input w/ code
           */
-        private def input[T](rate: Rate)(key: String)(sleep: UIO[Unit])(code: T => Task[T])(! : Boolean, ? : Promise[Nothing, Boolean], - : CyclicBarrier, + : Semaphore[UIO], * : Ref[`[]`])
+        private def input[T](rate: Rate)(key: String)(code: T => Task[T])(sleep: UIO[Unit])(! : Boolean, ? : Promise[Nothing, Boolean], - : CyclicBarrier, + : Semaphore[UIO], * : Ref[`[]`])
                             (using % : %, / : /, \ : \)
                             (implicit `π-elvis`: `Π-Map`[String, `Π-Set`[String]],
                                       ^ : String): ZStream[Any, Nothing, `()`] =
@@ -668,21 +670,20 @@ package object sΠ:
             _        <- if discard then ZStream.fromZIO(-.await.exit) else ZStream.unit
             if !discard
             sr <- ZStream.fromZIO(Ref.make(false))
-            _  <- ZStream.fromZIOOption {
+            it <- ZStream.fromZIOOption {
               for
                 _        <- +.acquire.unlessZIO(enabled.get)
                 _        <- \(%.update { m => m + (^ + key -> (true, m(^ + key).asInstanceOf[(Boolean, +)]._2)) }).unlessZIO(enabled.get)
                 cb_fb_in <- continue.get.flatMap(_.await)
                 _        <- Promise.make[Nothing, Option[<>]].flatMap(continue.set)
                 _        <- enabled.set(false)
-                _        <- if cb_fb_in eq None then sr.set(true) *> +.release *> -.await.exit *> ZIO.fail(None)
+                it       <- if cb_fb_in eq None then sr.set(true) *> +.release *> -.await.exit *> ZIO.fail(None)
                             else
                               val (cbarrier, fiber, _) = cb_fb_in.get
-                              cbarrier.await.exit *> fiber.join
+                              cbarrier.await.exit *> fiber.join *> result.get.map(_.`()`[T]).flatMap((code andThen exec)(_).map(new `()`(_)))
               yield
-                ()
+                it
             }.repeat(Schedule.recurUntilZIO(_ => sr.get))
-            it <- ZStream.fromZIO(result.get).map(_.`()`[T]).mapZIO((code andThen exec)(_).map(new `()`(_)))
             _  <- ZStream.fromZIO(sleep)
             _  <- ZStream.fromZIO(+.release)
           yield
@@ -710,7 +711,7 @@ package object sΠ:
         def apply[T](rate: Rate)(key: String)(code: T => Task[T])(! : Boolean, ? : Promise[Nothing, Boolean], - : CyclicBarrier, + : Semaphore[UIO], * : Ref[`[]`])
                     (using %, /, \)
                     (using `Π-Map`[String, `Π-Set`[String]], String): ZStream[Any, Nothing, `()`] =
-          input[T](rate)(key)(ZIO.unit)(code)(!, ?, -, +, *)
+          input[T](rate)(key)(code)(ZIO.unit)(!, ?, -, +, *)
 
         /**
           * modulo replication input guard w/ pace w/ code
@@ -718,7 +719,7 @@ package object sΠ:
         def apply[T](rate: Rate, pace: Duration)(key: String)(code: T => Task[T])(! : Boolean, ? : Promise[Nothing, Boolean], - : CyclicBarrier, + : Semaphore[UIO], * : Ref[`[]`])
                     (using %, /, \)
                     (using `Π-Map`[String, `Π-Set`[String]], String): ZStream[Any, Nothing, `()`] =
-          input[T](rate)(key)(ZIO.sleep(pace))(code)(!, ?, -, +, *)
+          input[T](rate)(key)(code)(ZIO.sleep(pace))(!, ?, -, +, *)
 
       object `(ν)`:
 
@@ -744,13 +745,13 @@ package object sΠ:
                 cb_fb_in <- continue.get.flatMap(_.await)
                 _        <- Promise.make[Nothing, Option[<>]].flatMap(continue.set)
                 _        <- enabled.set(false)
-                it       <- Semaphore[UIO](1).map(Some(_))
+                eth      <- ν()
                 _        <- if cb_fb_in eq None then sr.set(true) *> ZIO.fail(None)
                             else
                               val (cbarrier, fiber, input) = cb_fb_in.get
-                              input.set(it) *> cbarrier.await.exit *> fiber.join
+                              input.set(eth) *> cbarrier.await.exit *> fiber.join
               yield
-                it
+                eth
             }.repeat(Schedule.recurUntilZIO(_ => sr.get))
           yield
             it
@@ -947,7 +948,7 @@ package object sΠ:
         def apply[S: ClassTag, T](_4: 4)(rate: Rate, pace: Duration, value: => Task[S])(key: String)(code: => Task[T])
                                         (using %, /, \)
                                         (using `Π-Map`[String, `Π-Set`[String]], String): ZStream[Any, Nothing, Unit] =
-          apply[S, T](3)(rate, value)(key)(code)
+          apply[S, T](3)(rate, value)(key)(code).tap(_ => ZIO.sleep(pace))
 
       /**
         * replication input guard
@@ -966,20 +967,19 @@ package object sΠ:
           cb_fb_in <- ZStream.fromZIO(promise.await)
           if cb_fb_in ne None
           sr <- ZStream.fromZIO(Ref.make(false))
-          _  <- ZStream.fromZIOOption {
+          it <- ZStream.fromZIOOption {
             for
               _        <- \(%.update { m => m + (^ + key -> (true, m(^ + key).asInstanceOf[(Boolean, +)]._2)) }).unlessZIO(enabled.get)
               cb_fb_in <- continue.get.flatMap(_.await)
               _        <- Promise.make[Nothing, Option[<>]].flatMap(continue.set)
               _        <- enabled.set(false)
-              _        <- if cb_fb_in eq None then sr.set(true) *> ZIO.fail(None)
+              it       <- if cb_fb_in eq None then sr.set(true) *> ZIO.fail(None)
                           else
                             val (cbarrier, fiber, _) = cb_fb_in.get
-                            cbarrier.await.exit *> fiber.join
+                            cbarrier.await.exit *> fiber.join *> result.get
             yield
-              ()
+              it
           }.repeat(Schedule.recurUntilZIO(_ => sr.get))
-          it <- ZStream.fromZIO(result.get)
         yield
           it
 
@@ -1209,8 +1209,7 @@ package object sΠ:
         cb_fb_in <- ZStream.fromZIO(promise.await)
         if cb_fb_in ne None
         (cbarrier, fiber, _) = cb_fb_in.get
-        _  <- ZStream.fromZIO(cbarrier.await.exit *> fiber.join)
-        it <- ZStream.fromZIO(result.get)
+        it <- ZStream.fromZIO(cbarrier.await.exit *> fiber.join *> result.get)
       yield
         it
 

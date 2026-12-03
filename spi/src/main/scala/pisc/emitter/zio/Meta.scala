@@ -92,13 +92,8 @@ abstract trait Meta extends emitter.shared.effects.Meta:
 
   val `: UIO[Any]` = `:`("UIO", "Any")
 
-  val `ZIO.unit` = Term.Select(\, "unit")
-
   val `ZIO.yieldNow` = Term.Select(\, "yieldNow")
 
-
-  def `* <- ZIO.succeed(*)`(* : (String, Term)): Enumerator.Generator =
-    `* <- *`(*._1 -> Term.Apply(Term.Select(\, \\), Term.ArgClause(*._2 :: Nil)))
 
   private val `ZIO.*`: Term => Boolean =
     case Term.Select(Term.Name(`\\`), _) => true
@@ -112,9 +107,6 @@ abstract trait Meta extends emitter.shared.effects.Meta:
       Enumerator.Generator(`* <- …`(), *)
     else
       Enumerator.Generator(`* <- …`(), Term.Apply(\(\), Term.ArgClause(Term.Block(* :: Nil) :: Nil)))
-
-  def `_ <- ZIO.sleep(*.…)`(* : Long, `…`: String): Enumerator.Generator =
-    Enumerator.Generator(`* <- …`(), Term.Apply(Term.Select(\, "sleep"), Term.ArgClause(Term.Select(Lit.Long(*), `…`) :: Nil)))
 
 
   override def `* <- Semaphore(…)`(* : String, `…`: Int): Enumerator =
@@ -173,7 +165,7 @@ object Meta extends emitter.zio.Meta:
 
   private def `π-supervised(*)`(* : Term): Option[Term] =
     * match
-      case Term.Select(Term.Name(`\\`), Term.Name("unit")) => None
+      case Term.Select(Term.Name(`\\`), Term.Name("unit" | "yieldNow")) => None
       case _ => Some(Term.Apply(\("π-supervised"), Term.ArgClause(* :: Nil)))
 
   @tailrec
@@ -184,10 +176,10 @@ object Meta extends emitter.zio.Meta:
     } then
       `List( *, … ).collectAllPar`((
         *.flatMap {
-          case Term.Select(Term.Name(`\\`), Term.Name("unit")) => None
+          case Term.Select(Term.Name(`\\`), Term.Name("unit" | "yieldNow")) => None
           case Term.Select(Term.Apply(Term.Name("πLs"), ls), Term.Name("πcollectAllPar")) =>
             ls.flatMap {
-              case Term.Select(Term.Name(`\\`), Term.Name("unit")) => None
+              case Term.Select(Term.Name(`\\`), Term.Name("unit" | "yieldNow")) => None
               case Term.Apply(Term.Name("π-supervised"), it :: Nil) => Some(it)
               case it => Some(it)
             }

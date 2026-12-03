@@ -290,15 +290,15 @@ object StochasticPi:
            hasReplicationInputGuardFlaw = if featuresModuloReplication
                                           then _ >= -1
                                           else _ != 1)
-    case ce extends Emitter(true, hasReplicationInputGuardFlaw = { _ => false })
-    case cef extends Emitter(true, hasReplicationInputGuardFlaw = { _ => false })
-    case cot extends Emitter(true, hasReplicationInputGuardFlaw = { _ => false })
-    case zio extends Emitter(true, hasReplicationInputGuardFlaw = { _ => false })
-    case ziof extends Emitter(true, hasReplicationInputGuardFlaw = { _ => false })
+    case ce extends Emitter(true)
+    case cef extends Emitter(true)
+    case cot extends Emitter(true)
+    case zio extends Emitter(true)
+    case ziof extends Emitter(true)
     case fs2 extends Emitter(true)
     case zs extends Emitter(true)
     case kk extends Emitter(hasReplicationInputGuardFlaw = { _ => false })
-    case go extends Emitter(true, hasReplicationInputGuardFlaw = { _ => false })
+    case go extends Emitter(true)
     private[parser] case test extends Emitter()
 
   type Actions = Set[String]
