@@ -18,29 +18,29 @@ function ba() {
         ce|cef)
             local deps='--dep org.typelevel::cats-effect:3.7.1
                         --dep io.github.timwspence::cats-stm:0.13.5
-                        --dep org.http4s::http4s-ember-server:0.23.38
+                        --dep org.http4s::http4s-ember-server:0.23.39
                         -Dcats.effect.warnOnNonMainThreadDetected=false'
             local srcs=\ ../${emit}/bam.scala\ ../${emit}/http4s.scala
             ;;
         zio|ziof)
-            local deps='--dep dev.zio::zio-concurrent:2.1.26
-                        --dep dev.zio::zio-http:3.11.6
-                        --dep dev.zio::zio-interop-cats:23.1.0.14'
+            local deps='--dep dev.zio::zio-concurrent:2.1.27
+                        --dep dev.zio::zio-http:3.12.0
+                        --dep dev.zio::zio-interop-cats:23.1.0.15'
             local srcs=\ ../${emit}/bam.scala\ ../${emit}/http.scala
             ;;
         fs2)
-            local deps='--dep co.fs2::fs2-core:3.14.0
-                        --dep dev.zio::zio-interop-cats:23.1.0.14
+            local deps='--dep co.fs2::fs2-core:3.16.0
+                        --dep dev.zio::zio-interop-cats:23.1.0.15
                         --dep io.github.timwspence::cats-stm:0.13.5
-                        --dep org.http4s::http4s-ember-server:0.23.38
+                        --dep org.http4s::http4s-ember-server:0.23.39
                         -Dcats.effect.warnOnNonMainThreadDetected=false'
             local srcs=\ ../${emit}/http4s.scala
             ;;
         zs)
-            local deps='--dep dev.zio::zio-concurrent:2.1.26
-                        --dep dev.zio::zio-http:3.11.6
-                        --dep dev.zio::zio-streams:2.1.26
-                        --dep dev.zio::zio-interop-cats:23.1.0.14'
+            local deps='--dep dev.zio::zio-concurrent:2.1.27
+                        --dep dev.zio::zio-http:3.12.0
+                        --dep dev.zio::zio-streams:2.1.27
+                        --dep dev.zio::zio-interop-cats:23.1.0.15'
             local srcs=\ ../${emit}/http.scala
             ;;
     esac
@@ -60,13 +60,12 @@ function ba() {
     done
     set ${srcs#?} ../${emit}/ba.scala ../${emit}/dump.scala ../${emit}/traces.scala ../${emit}/loop.scala ../${emit}/stats.scala
     scala-cli run "$@" $deps \
-                  -q -O -nowarn -S 3.10.0 \
+                  -q -O -nowarn -S 3.10.2-RC2 \
                   --dep org.scalanlp::breeze:2.1.0 \
                   --dep com.github.blemale::scaffeine:5.3.0 \
                   --dep eu.timepit::refined:0.11.4 \
                   ${args#?} \
                   2>&1
-#                  -Dpisc.bioambients.replications.exitcode.ignore=false \
 #                  -Dpisc.bioambients.communications.parallelism.level=2147483647 \
 #                  -Dpisc.bioambients.communications.batch.threshold=0 \
 #                  -Dpisc.bioambients.communications.timeout.microseconds=123456 \
@@ -92,40 +91,40 @@ function ba_() {
             local deps='--dep org.typelevel::cats-effect:3.7.1
                         --dep io.github.timwspence::cats-stm:0.13.5
                         --dep io.circe::circe-generic:0.14.17
-                        --dep org.gnieh::fs2-data-json-circe:1.14.1
-                        --dep org.http4s::http4s-circe:0.23.38
-                        --dep org.http4s::http4s-dsl:0.23.38
-                        --dep org.http4s::http4s-ember-client:0.23.38
-                        --dep org.http4s::http4s-ember-server:0.23.38
+                        --dep org.gnieh::fs2-data-json-circe:1.15.0
+                        --dep org.http4s::http4s-circe:0.23.39
+                        --dep org.http4s::http4s-dsl:0.23.39
+                        --dep org.http4s::http4s-ember-client:0.23.39
+                        --dep org.http4s::http4s-ember-server:0.23.39
                         -Dcats.effect.warnOnNonMainThreadDetected=false'
             local srcs=\ ../${emit}/bam_.scala\ ../${emit}/http4s_.scala
             ;;
         zio|ziof)
-            local deps='--dep dev.zio::zio-concurrent:2.1.26
-                        --dep dev.zio::zio-http:3.11.6
+            local deps='--dep dev.zio::zio-concurrent:2.1.27
+                        --dep dev.zio::zio-http:3.12.0
                         --dep io.circe::circe-generic:0.14.17
-                        --dep dev.zio::zio-interop-cats:23.1.0.14'
+                        --dep dev.zio::zio-interop-cats:23.1.0.15'
             local srcs=\ ../${emit}/bam_.scala\ ../${emit}/http_.scala
             ;;
         fs2)
-            local deps='--dep co.fs2::fs2-core:3.14.0
-                        --dep dev.zio::zio-interop-cats:23.1.0.14
+            local deps='--dep co.fs2::fs2-core:3.16.0
+                        --dep dev.zio::zio-interop-cats:23.1.0.15
                         --dep io.github.timwspence::cats-stm:0.13.5
                         --dep io.circe::circe-generic:0.14.17
-                        --dep org.gnieh::fs2-data-json-circe:1.14.1
-                        --dep org.http4s::http4s-circe:0.23.38
-                        --dep org.http4s::http4s-dsl:0.23.38
-                        --dep org.http4s::http4s-ember-client:0.23.38
-                        --dep org.http4s::http4s-ember-server:0.23.38
+                        --dep org.gnieh::fs2-data-json-circe:1.15.0
+                        --dep org.http4s::http4s-circe:0.23.39
+                        --dep org.http4s::http4s-dsl:0.23.39
+                        --dep org.http4s::http4s-ember-client:0.23.39
+                        --dep org.http4s::http4s-ember-server:0.23.39
                         -Dcats.effect.warnOnNonMainThreadDetected=false'
             local srcs=\ ../${emit}/http4s_.scala
             ;;
         zs)
-            local deps='--dep dev.zio::zio-concurrent:2.1.26
-                        --dep dev.zio::zio-http:3.11.6
-                        --dep dev.zio::zio-streams:2.1.26
+            local deps='--dep dev.zio::zio-concurrent:2.1.27
+                        --dep dev.zio::zio-http:3.12.0
+                        --dep dev.zio::zio-streams:2.1.27
                         --dep io.circe::circe-generic:0.14.17
-                        --dep dev.zio::zio-interop-cats:23.1.0.14'
+                        --dep dev.zio::zio-interop-cats:23.1.0.15'
             local srcs=\ ../${emit}/http_.scala
             ;;
     esac
@@ -145,19 +144,18 @@ function ba_() {
     done
     set ${srcs#?} ../${emit}/ba_.scala ../${emit}/dump_.scala ../${emit}/traces_.scala ../${emit}/loop_.scala ../${emit}/stats_.scala
     scala-cli run "$@" $deps \
-                  -q -O -nowarn -S 3.10.0 \
+                  -q -O -nowarn -S 3.10.2-RC2 \
                   --dep org.scalanlp::breeze:2.1.0 \
                   --dep com.github.blemale::scaffeine:5.3.0 \
                   --dep eu.timepit::refined:0.11.4 \
                   --repo https://packages.confluent.io/maven \
-                  --dep org.apache.kafka:kafka-clients:4.3.1 \
+                  --dep org.apache.kafka:kafka-clients:4.4.0 \
                   --dep org.apache.avro:avro:1.12.2 \
-                  --dep io.confluent:kafka-avro-serializer:8.3.2,exclude=org.apache.kafka%kafka-clients \
-                  --dep com.rabbitmq:amqp-client:5.37.0 \
-                  --dep software.amazon.awssdk:sqs:2.55.14 \
+                  --dep io.confluent:kafka-avro-serializer:8.4.1,exclude=org.apache.kafka%kafka-clients \
+                  --dep com.rabbitmq:amqp-client:5.38.0 \
+                  --dep software.amazon.awssdk:sqs:2.59.15 \
                   ${args#?} \
                   2>&1
-#                  -Dpisc.bioambients.replications.exitcode.ignore=false \
 #                  -Dpisc.bioambients.communications.bind.address=localhost \
 #                  -Dpisc.bioambients.communications.parallelism.level=2147483647 \
 #                  -Dpisc.bioambients.communications.batch.threshold=0 \

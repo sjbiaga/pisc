@@ -34,6 +34,8 @@ package object sΠ:
 
   import _root_.cats.effect.std.Semaphore
 
+  import _root_.cats.effect.std.Semaphore
+  import _root_.zio.interop.catz.generic.*
   import _root_.zio.{ Duration, Exit, FiberRef, Promise, Random, Ref, Schedule, Task, UIO, ZIO }
   import _root_.zio.concurrent.CyclicBarrier
   import _root_.zio.stm.{ TRef, TSemaphore }
@@ -52,6 +54,11 @@ package object sΠ:
 
   type `Π-Function0` = () => String ?=> ZStream[Any, Nothing, Unit]
   type `Π-Function1` = `()` => String ?=> ZStream[Any, Nothing, Unit]
+
+  /**
+    * Type of ether.
+    */
+  type `{}` = Option[Semaphore[UIO]]
 
   /**
     * Type of causal sets.
@@ -149,18 +156,26 @@ package object sΠ:
     */
   object ν:
 
-    def apply(): `()` =
-      Map(
-        `π-local`.ord  -> new {},
-        `π-s2s`.ord    -> new {},
-        `π-p2c`.ord    -> new {},
-        `π-accept`.ord -> new {},
-        `π-expel`.ord  -> new {},
-        `π-merge+`.ord -> new {}
-      )
+    def apply(): UIO[`()`] =
+      for
+        loc <- Semaphore[UIO](1)
+        s2s <- Semaphore[UIO](1)
+        p2c <- Semaphore[UIO](1)
+        acc <- Semaphore[UIO](1)
+        exp <- Semaphore[UIO](1)
+        mrg <- Semaphore[UIO](1)
+      yield
+        Map(
+          `π-local`.ord  -> Some(loc),
+          `π-s2s`.ord    -> Some(s2s),
+          `π-p2c`.ord    -> Some(p2c),
+          `π-accept`.ord -> Some(acc),
+          `π-expel`.ord  -> Some(exp),
+          `π-merge+`.ord -> Some(mrg)
+        )
 
     def map[B](f: `()` => B): ZStream[Any, Nothing, B] = flatMap(f andThen ZStream.succeed)
-    def flatMap[B](f: `()` => ZStream[Any, Nothing, B]): ZStream[Any, Nothing, B] = f(this())
+    def flatMap[B](f: `()` => ZStream[Any, Nothing, B]): ZStream[Any, Nothing, B] = ZStream.fromZIO(this()).flatMap(f)
 
 
   /**
@@ -168,49 +183,37 @@ package object sΠ:
     */
   object τ:
 
-    private val `new {}` = new {}
+    private val `None {}`: `{}` = None
 
     object `(!)`:
 
       object `(+)`:
 
-        /**
-          * linear replication guard
-          */
-        def apply(rate: Rate)(key: String, `)(`: FiberRef[`)(`])(? : Promise[Nothing, Boolean], - : CyclicBarrier, * : Option[Semaphore[UIO]], < : Ref[`[]`], > : Ref[`[]`], + : Semaphore[UIO])
-                 (using %, /, \)
-                 (using `Π-Map`[String, `Π-Set`[String]], String): ZStream[Any, Nothing, Unit] =
-          apply(rate, Duration.Zero)(key, `)(`)(?, -, *, <, >, +)
-
-        /**
-          * linear replication guard w/ pace
-          */
-        def apply(rate: Rate, pace: Duration)(key: String, `)(`: FiberRef[`)(`])(? : Promise[Nothing, Boolean], - : CyclicBarrier, * : Option[Semaphore[UIO]], < : Ref[`[]`], > : Ref[`[]`], + : Semaphore[UIO])
-                 (using % : %, / : /, \ : \)
-                 (implicit `π-elvis`: `Π-Map`[String, `Π-Set`[String]],
-                           ^ : String): ZStream[Any, Nothing, Unit] =
+        private def apply(rate: Rate)(key: String, `)(`: FiberRef[`)(`])(sleep: UIO[Unit])(! : Boolean, ? : Promise[Nothing, Boolean], - : CyclicBarrier, + : Semaphore[UIO], * : Ref[`[]`])
+                         (using % : %, / : /, \ : \)
+                         (implicit `π-elvis`: `Π-Map`[String, `Π-Set`[String]],
+                                   ^ : String): ZStream[Any, Nothing, Unit] =
           for
-            discard  <- if None eq * then ZStream.fromZIO(exclude(key)) *> ZStream.succeed(false)
+            discard  <- if ! then ZStream.fromZIO(exclude(key)) *> ZStream.succeed(false)
                         else ZStream.fromZIO(?.await)
             _        <- if discard then ZStream.fromZIO(-.await.exit) else ZStream.unit
             if !discard
             promise  <- ZStream.fromZIO(Promise.make[Nothing, Option[<>]])
             continue <- ZStream.fromZIO(Promise.make[Nothing, Option[<>]].flatMap(Ref.make))
-            _        <- if None eq * then ZStream.unit
+            _        <- if ! then ZStream.unit
                         else ZStream.fromZIO(promise.succeed(None))
             enabled  <- ZStream.fromZIO(promise.isDone.negate.flatMap(Ref.make))
             `)(`     <- ZStream.fromZIO(`)(`.get)
-            _        <- ZStream.fromZIO(/.offer(^ -> key -> ((promise -> continue, `)(` -> `π-τ`), (`new {}`, None, rate))))
+            _        <- ZStream.fromZIO(/.offer(^ -> key -> ((promise -> continue, `)(` -> `π-τ`), (`None {}`, None, rate))))
             cb_fb_in <- ZStream.fromZIO(promise.await)
-            discard  <- if None eq * then ZStream.fromZIO(?.succeed(cb_fb_in eq None) *> ?.await)
+            discard  <- if ! then ZStream.fromZIO(?.succeed(cb_fb_in eq None) *> ?.await)
                         else ZStream.succeed(false)
             _        <- if discard then ZStream.fromZIO(-.await.exit) else ZStream.unit
             if !discard
             sr <- ZStream.fromZIO(Ref.make(false))
             _  <- ZStream.fromZIOOption {
               for
-                _        <- -.await.exit
-                _        <- *.fold(ZIO.unit)(_.acquire)
+                _        <- +.acquire.unlessZIO(enabled.get)
                 _        <- \(%.update { m => m + (^ + key -> (true, m(^ + key).asInstanceOf[(Boolean, +)]._2)) }).unlessZIO(enabled.get)
                 cb_fb_in <- continue.get.flatMap(_.await)
                 _        <- Promise.make[Nothing, Option[<>]].flatMap(continue.set)
@@ -221,39 +224,48 @@ package object sΠ:
                               cbarrier.await.exit *> fiber.join
               yield
                 ()
-            }.repeat(Schedule.recurUntilZIO(_ => sr.get) >>> Schedule.spaced(pace))
+            }.repeat(Schedule.recurUntilZIO(_ => sr.get))
+            _  <- ZStream.fromZIO(sleep)
             _  <- ZStream.fromZIO(+.release)
           yield
             ()
 
         /**
-          * linear replication guard w/ code
+          * modulo replication guard
           */
-        def apply[T](rate: Rate)(key: String, `)(`: FiberRef[`)(`])(code: => Task[T])(? : Promise[Nothing, Boolean], - : CyclicBarrier, * : Option[Semaphore[UIO]], < : Ref[`[]`], > : Ref[`[]`], + : Semaphore[UIO])
-                    (using %, /, \)
-                    (using `Π-Map`[String, `Π-Set`[String]], String): ZStream[Any, Nothing, Unit] =
-          apply(rate)(key, `)(`)(?, -, *, <, >, +).tap(_ => exec(code))
+        def apply(rate: Rate)(key: String, `)(`: FiberRef[`)(`])(! : Boolean, ? : Promise[Nothing, Boolean], - : CyclicBarrier, + : Semaphore[UIO], * : Ref[`[]`])
+                 (using %, /, \)
+                 (using `Π-Map`[String, `Π-Set`[String]], String): ZStream[Any, Nothing, Unit] =
+          this(rate)(key, `)(`)(ZIO.unit)(!, ?, -, +, *)
 
         /**
-          * linear replication guard w/ pace w/ code
+          * modulo replication guard w/ pace
           */
-        def apply[T](rate: Rate, pace: Duration)(key: String, `)(`: FiberRef[`)(`])(code: => Task[T])(? : Promise[Nothing, Boolean], - : CyclicBarrier, * : Option[Semaphore[UIO]], < : Ref[`[]`], > : Ref[`[]`], + : Semaphore[UIO])
+        def apply(rate: Rate, pace: Duration)(key: String, `)(`: FiberRef[`)(`])(! : Boolean, ? : Promise[Nothing, Boolean], - : CyclicBarrier, + : Semaphore[UIO], * : Ref[`[]`])
+                 (using %, /, \)
+                 (using `Π-Map`[String, `Π-Set`[String]], String): ZStream[Any, Nothing, Unit] =
+          this(rate)(key, `)(`)(ZIO.sleep(pace))(!, ?, -, +, *)
+
+        /**
+          * modulo replication guard w/ code
+          */
+        def apply[T](rate: Rate)(key: String, `)(`: FiberRef[`)(`])(code: => Task[T])(! : Boolean, ? : Promise[Nothing, Boolean], - : CyclicBarrier, + : Semaphore[UIO], * : Ref[`[]`])
                     (using %, /, \)
                     (using `Π-Map`[String, `Π-Set`[String]], String): ZStream[Any, Nothing, Unit] =
-          apply(rate, pace)(key, `)(`)(?, -, *, <, >, +).tap(_ => exec(code))
+          this(rate)(key, `)(`)(exec(code).unit)(!, ?, -, +, *)
+
+        /**
+          * modulo replication guard w/ pace w/ code
+          */
+        def apply[T](rate: Rate, pace: Duration)(key: String, `)(`: FiberRef[`)(`])(code: => Task[T])(! : Boolean, ? : Promise[Nothing, Boolean], - : CyclicBarrier, + : Semaphore[UIO], * : Ref[`[]`])
+                    (using %, /, \)
+                    (using `Π-Map`[String, `Π-Set`[String]], String): ZStream[Any, Nothing, Unit] =
+          this(rate)(key, `)(`)(exec(code) *> ZIO.sleep(pace))(!, ?, -, +, *)
 
       /**
         * replication guard
         */
       def apply(rate: Rate)(key: String, `)(`: FiberRef[`)(`])
-               (using %, /, \)
-               (using `Π-Map`[String, `Π-Set`[String]], String): ZStream[Any, Nothing, Unit] =
-        apply(rate, Duration.Zero)(key, `)(`)
-
-      /**
-        * replication guard w/ pace
-        */
-      def apply(rate: Rate, pace: Duration)(key: String, `)(`: FiberRef[`)(`])
                (using % : %, / : /, \ : \)
                (implicit `π-elvis`: `Π-Map`[String, `Π-Set`[String]],
                          ^ : String): ZStream[Any, Nothing, Unit] =
@@ -263,7 +275,7 @@ package object sΠ:
           continue <- ZStream.fromZIO(Promise.make[Nothing, Option[<>]].flatMap(Ref.make))
           enabled  <- ZStream.fromZIO(Ref.make(true))
           `)(`     <- ZStream.fromZIO(`)(`.get)
-          _        <- ZStream.fromZIO(/.offer(^ -> key -> ((promise -> continue, `)(` -> `π-τ`), (`new {}`, None, rate))))
+          _        <- ZStream.fromZIO(/.offer(^ -> key -> ((promise -> continue, `)(` -> `π-τ`), (`None {}`, None, rate))))
           cb_fb_in <- ZStream.fromZIO(promise.await)
           if cb_fb_in ne None
           sr <- ZStream.fromZIO(Ref.make(false))
@@ -279,9 +291,17 @@ package object sΠ:
                             cbarrier.await.exit *> fiber.join
             yield
               ()
-          }.repeat(Schedule.recurUntilZIO(_ => sr.get) >>> Schedule.spaced(pace))
+          }.repeat(Schedule.recurUntilZIO(_ => sr.get))
         yield
           ()
+
+      /**
+        * replication guard w/ pace
+        */
+      def apply(rate: Rate, pace: Duration)(key: String, `)(`: FiberRef[`)(`])
+               (using %, /, \)
+               (using `Π-Map`[String, `Π-Set`[String]], String): ZStream[Any, Nothing, Unit] =
+        apply(rate)(key, `)(`).tap(_ => ZIO.sleep(pace))
 
       /**
         * replication guard w/ code
@@ -297,7 +317,7 @@ package object sΠ:
       def apply[T](rate: Rate, pace: Duration)(key: String, `)(`: FiberRef[`)(`])(code: => Task[T])
                   (using %, /, \)
                   (using `Π-Map`[String, `Π-Set`[String]], String): ZStream[Any, Nothing, Unit] =
-        apply(rate, pace)(key, `)(`).tap(_ => exec(code))
+        apply[T](rate)(key, `)(`)(code).tap(_ => ZIO.sleep(pace))
 
     /**
       * prefix
@@ -310,7 +330,7 @@ package object sΠ:
         _        <- ZStream.fromZIO(exclude(key))
         promise  <- ZStream.fromZIO(Promise.make[Nothing, Option[<>]])
         `)(`     <- ZStream.fromZIO(`)(`.get)
-        _        <- ZStream.fromZIO(/.offer(^ -> key -> ((promise -> null, `)(` -> `π-τ`), (`new {}`, None, rate))))
+        _        <- ZStream.fromZIO(/.offer(^ -> key -> ((promise -> null, `)(` -> `π-τ`), (`None {}`, None, rate))))
         cb_fb_in <- ZStream.fromZIO(promise.await)
         if cb_fb_in ne None
         (cbarrier, fiber, _) = cb_fb_in.get
@@ -324,7 +344,7 @@ package object sΠ:
     def apply(rate: Rate, pace: Duration)(key: String, `)(`: FiberRef[`)(`])
              (using %, /)
              (using `Π-Map`[String, `Π-Set`[String]], String): ZStream[Any, Nothing, Unit] =
-      apply(rate)(key, `)(`) <* ZStream.fromZIO(ZIO.sleep(pace))
+      apply(rate)(key, `)(`).tap(_ => ZIO.sleep(pace))
 
     /**
       * prefix w/ code
@@ -340,7 +360,7 @@ package object sΠ:
     def apply[T](rate: Rate, pace: Duration)(key: String, `)(`: FiberRef[`)(`])(code: => Task[T])
                 (using %, /)
                 (using `Π-Map`[String, `Π-Set`[String]], String): ZStream[Any, Nothing, Unit] =
-      apply(rate, pace)(key, `)(`).tap(_ => exec(code))
+      apply[T](rate)(key, `)(`)(code).tap(_ => ZIO.sleep(pace))
 
 
   /**
@@ -348,7 +368,7 @@ package object sΠ:
     */
   implicit final class `()`(private val name: Any) { self =>
 
-    private def map = `()`[Map[Int, {}]]
+    private def map = `()`[Map[Int, `{}`]]
 
     def ====(that: `()`) =
       try
@@ -368,111 +388,110 @@ package object sΠ:
           object `(ν)`:
 
             /**
-              * linear replication bound output guard
+              * bound output
               */
-            def apply(rate: Rate)(key: String, `)(`: FiberRef[`)(`])(dir: `π-$`)(? : Promise[Nothing, Boolean], - : CyclicBarrier, * : Option[Semaphore[UIO]], < : Ref[`[]`], > : Ref[`[]`], + : Semaphore[UIO])
-                     (using %, /, \)
-                     (using `Π-Map`[String, `Π-Set`[String]], String): ZStream[Any, Nothing, `()`] =
-              apply(rate, Duration.Zero)(key, `)(`)(dir)(?, -, *, <, >, +)
-
-            /**
-              * linear replication bound output guard w/ pace
-              */
-            def apply(rate: Rate, pace: Duration)(key: String, `)(`: FiberRef[`)(`])(dir: `π-$`)(? : Promise[Nothing, Boolean], - : CyclicBarrier, * : Option[Semaphore[UIO]], < : Ref[`[]`], > : Ref[`[]`], + : Semaphore[UIO])
-                     (using % : %, / : /, \ : \)
-                     (implicit `π-elvis`: `Π-Map`[String, `Π-Set`[String]],
-                               ^ : String): ZStream[Any, Nothing, `()`] =
+            private def output(rate: Rate)(key: String, `)(`: FiberRef[`)(`])(dir: `π-$`)(sleep: UIO[Unit])(! : Boolean, ? : Promise[Nothing, Boolean], - : CyclicBarrier, + : Semaphore[UIO], * : Ref[`[]`])
+                              (using % : %, / : /, \ : \)
+                              (implicit `π-elvis`: `Π-Map`[String, `Π-Set`[String]],
+                                        ^ : String): ZStream[Any, Nothing, `()`] =
               for
-                discard  <- if None eq * then ZStream.fromZIO(exclude(key)) *> ZStream.succeed(false)
+                discard  <- if ! then ZStream.fromZIO(exclude(key)) *> ZStream.succeed(false)
                             else ZStream.fromZIO(?.await)
                 _        <- if discard then ZStream.fromZIO(-.await.exit) else ZStream.unit
                 if !discard
                 promise  <- ZStream.fromZIO(Promise.make[Nothing, Option[<>]])
                 continue <- ZStream.fromZIO(Promise.make[Nothing, Option[<>]].flatMap(Ref.make))
-                _        <- if None eq * then ZStream.unit
+                _        <- if ! then ZStream.unit
                             else ZStream.fromZIO(promise.succeed(None))
                 enabled  <- ZStream.fromZIO(promise.isDone.negate.flatMap(Ref.make))
                 `)(`     <- ZStream.fromZIO(`)(`.get)
                 _        <- ZStream.fromZIO(/.offer(^ -> key -> ((promise -> continue, `)(` -> dir), (map(dir.ord), Some(Left(())), rate))))
                 cb_fb_in <- ZStream.fromZIO(promise.await)
-                discard  <- if None eq * then ZStream.fromZIO(?.succeed(cb_fb_in eq None) *> ?.await)
+                discard  <- if ! then ZStream.fromZIO(?.succeed(cb_fb_in eq None) *> ?.await)
                             else ZStream.succeed(false)
                 _        <- if discard then ZStream.fromZIO(-.await.exit) else ZStream.unit
                 if !discard
                 sr <- ZStream.fromZIO(Ref.make(false))
                 it <- ZStream.fromZIOOption {
                   for
-                    _        <- -.await.exit
-                    _        <- *.fold(ZIO.unit)(_.acquire)
+                    _        <- +.acquire.unlessZIO(enabled.get)
                     _        <- \(%.update { m => m + (^ + key -> (true, m(^ + key).asInstanceOf[(Boolean, +)]._2)) }).unlessZIO(enabled.get)
                     cb_fb_in <- continue.get.flatMap(_.await)
                     _        <- Promise.make[Nothing, Option[<>]].flatMap(continue.set)
                     _        <- enabled.set(false)
-                    it        = sΠ.ν()
+                    it       <- sΠ.ν()
                     _        <- if cb_fb_in eq None then sr.set(true) *> +.release *> -.await.exit *> ZIO.fail(None)
                                 else
                                   val (cbarrier, fiber, input) = cb_fb_in.get
                                   input.set(it) *> cbarrier.await.exit *> fiber.join
                   yield
                     it
-                }.repeat(Schedule.recurUntilZIO(_ => sr.get) >>> Schedule.spaced(pace))
+                }.repeat(Schedule.recurUntilZIO(_ => sr.get))
+                _  <- ZStream.fromZIO(sleep)
                 _  <- ZStream.fromZIO(+.release)
               yield
                 it
 
             /**
-              * linear replication bound output guard w/ code
+              * modulo replication bound output guard
               */
-            def apply[T](rate: Rate)(key: String, `)(`: FiberRef[`)(`])(dir: `π-$`)(code: Task[T])(? : Promise[Nothing, Boolean], - : CyclicBarrier, * : Option[Semaphore[UIO]], < : Ref[`[]`], > : Ref[`[]`], + : Semaphore[UIO])
-                        (using %, /, \)
-                        (using `Π-Map`[String, `Π-Set`[String]], String): ZStream[Any, Nothing, `()`] =
-              apply(rate)(key, `)(`)(dir)(?, -, *, <, >, +).tap(_ => exec(code))
+            def apply(rate: Rate)(key: String, `)(`: FiberRef[`)(`])(dir: `π-$`)(! : Boolean, ? : Promise[Nothing, Boolean], - : CyclicBarrier, + : Semaphore[UIO], * : Ref[`[]`])
+                     (using %, /, \)
+                     (using `Π-Map`[String, `Π-Set`[String]], String): ZStream[Any, Nothing, `()`] =
+              output(rate)(key, `)(`)(dir)(ZIO.unit)(!, ?, -, +, *)
 
             /**
-              * linear replication bound output guard w/ pace w/ code
+              * modulo replication bound output guard w/ pace
               */
-            def apply[T](rate: Rate, pace: Duration)(key: String, `)(`: FiberRef[`)(`])(dir: `π-$`)(code: => Task[T])(? : Promise[Nothing, Boolean], - : CyclicBarrier, * : Option[Semaphore[UIO]], < : Ref[`[]`], > : Ref[`[]`], + : Semaphore[UIO])
+            def apply(rate: Rate, pace: Duration)(key: String, `)(`: FiberRef[`)(`])(dir: `π-$`)(! : Boolean, ? : Promise[Nothing, Boolean], - : CyclicBarrier, + : Semaphore[UIO], * : Ref[`[]`])
+                     (using %, /, \)
+                     (using `Π-Map`[String, `Π-Set`[String]], String): ZStream[Any, Nothing, `()`] =
+              output(rate)(key, `)(`)(dir)(ZIO.sleep(pace))(!, ?, -, +, *)
+
+            /**
+              * modulo replication bound output guard w/ code
+              */
+            def apply[T](rate: Rate)(key: String, `)(`: FiberRef[`)(`])(dir: `π-$`)(code: Task[T])(! : Boolean, ? : Promise[Nothing, Boolean], - : CyclicBarrier, + : Semaphore[UIO], * : Ref[`[]`])
                         (using %, /, \)
                         (using `Π-Map`[String, `Π-Set`[String]], String): ZStream[Any, Nothing, `()`] =
-              apply(rate, pace)(key, `)(`)(dir)(?, -, *, <, >, +).tap(_ => exec(code))
+              output(rate)(key, `)(`)(dir)(exec(code).unit)(!, ?, -, +, *)
+
+            /**
+              * modulo replication bound output guard w/ pace w/ code
+              */
+            def apply[T](rate: Rate, pace: Duration)(key: String, `)(`: FiberRef[`)(`])(dir: `π-$`)(code: => Task[T])(! : Boolean, ? : Promise[Nothing, Boolean], - : CyclicBarrier, + : Semaphore[UIO], * : Ref[`[]`])
+                        (using %, /, \)
+                        (using `Π-Map`[String, `Π-Set`[String]], String): ZStream[Any, Nothing, `()`] =
+              output(rate)(key, `)(`)(dir)(exec(code) *> ZIO.sleep(pace))(!, ?, -, +, *)
 
           /**
-            * linear constant replication output guard
+            * constant output
             */
-          def apply(rate: Rate, value: `()`)(key: String, `)(`: FiberRef[`)(`])(dir: `π-$`)(? : Promise[Nothing, Boolean], - : CyclicBarrier, * : Option[Semaphore[UIO]], < : Ref[`[]`], > : Ref[`[]`], + : Semaphore[UIO])
-                   (using %, /, \)
-                   (using `Π-Map`[String, `Π-Set`[String]], String): ZStream[Any, Nothing, Unit] =
-            apply(rate, Duration.Zero, value)(key, `)(`)(dir)(?, -, *, <, >, +)
-
-          /**
-            * linear constant replication output guard w/ pace
-            */
-          def apply(rate: Rate, pace: Duration, value: `()`)(key: String, `)(`: FiberRef[`)(`])(dir: `π-$`)(? : Promise[Nothing, Boolean], - : CyclicBarrier, * : Option[Semaphore[UIO]], < : Ref[`[]`], > : Ref[`[]`], + : Semaphore[UIO])
-                   (using % : %, / : /, \ : \)
-                   (implicit `π-elvis`: `Π-Map`[String, `Π-Set`[String]],
-                             ^ : String): ZStream[Any, Nothing, Unit] =
+          private def output(rate: Rate, value: `()`)(key: String, `)(`: FiberRef[`)(`])(dir: `π-$`)(sleep: UIO[Unit])(! : Boolean, ? : Promise[Nothing, Boolean], - : CyclicBarrier, + : Semaphore[UIO], * : Ref[`[]`])
+                            (using % : %, / : /, \ : \)
+                            (implicit `π-elvis`: `Π-Map`[String, `Π-Set`[String]],
+                                      ^ : String): ZStream[Any, Nothing, Unit] =
             for
-              discard  <- if None eq * then ZStream.fromZIO(exclude(key)) *> ZStream.succeed(false)
+              discard  <- if ! then ZStream.fromZIO(exclude(key)) *> ZStream.succeed(false)
                           else ZStream.fromZIO(?.await)
               _        <- if discard then ZStream.fromZIO(-.await.exit) else ZStream.unit
               if !discard
               promise  <- ZStream.fromZIO(Promise.make[Nothing, Option[<>]])
               continue <- ZStream.fromZIO(Promise.make[Nothing, Option[<>]].flatMap(Ref.make))
-              _        <- if None eq * then ZStream.unit
+              _        <- if ! then ZStream.unit
                           else ZStream.fromZIO(promise.succeed(None))
               enabled  <- ZStream.fromZIO(promise.isDone.negate.flatMap(Ref.make))
               `)(`     <- ZStream.fromZIO(`)(`.get)
               _        <- ZStream.fromZIO(/.offer(^ -> key -> ((promise -> continue, `)(` -> dir), (map(dir.ord), Some(Left(())), rate))))
               cb_fb_in <- ZStream.fromZIO(promise.await)
-              discard  <- if None eq * then ZStream.fromZIO(?.succeed(cb_fb_in eq None) *> ?.await)
+              discard  <- if ! then ZStream.fromZIO(?.succeed(cb_fb_in eq None) *> ?.await)
                           else ZStream.succeed(false)
               _        <- if discard then ZStream.fromZIO(-.await.exit) else ZStream.unit
               if !discard
               sr <- ZStream.fromZIO(Ref.make(false))
               _  <- ZStream.fromZIOOption {
                 for
-                  _        <- -.await.exit
-                  _        <- *.fold(ZIO.unit)(_.acquire)
+                  _        <- +.acquire.unlessZIO(enabled.get)
                   _        <- \(%.update { m => m + (^ + key -> (true, m(^ + key).asInstanceOf[(Boolean, +)]._2)) }).unlessZIO(enabled.get)
                   cb_fb_in <- continue.get.flatMap(_.await)
                   _        <- Promise.make[Nothing, Option[<>]].flatMap(continue.set)
@@ -483,222 +502,311 @@ package object sΠ:
                                 input.set(value) *> cbarrier.await.exit *> fiber.join
                 yield
                   ()
-              }.repeat(Schedule.recurUntilZIO(_ => sr.get) >>> Schedule.spaced(pace))
+              }.repeat(Schedule.recurUntilZIO(_ => sr.get))
+              _  <- ZStream.fromZIO(sleep)
               _  <- ZStream.fromZIO(+.release)
             yield
               ()
 
           /**
-            * linear constant replication output guard w/ code
+            * modulo constant replication output guard
             */
-          def apply[T](rate: Rate, value: `()`)(key: String, `)(`: FiberRef[`)(`])(dir: `π-$`)(code: => Task[T])(? : Promise[Nothing, Boolean], - : CyclicBarrier, * : Option[Semaphore[UIO]], < : Ref[`[]`], > : Ref[`[]`], + : Semaphore[UIO])
-                      (using %, /, \)
-                      (using `Π-Map`[String, `Π-Set`[String]], String): ZStream[Any, Nothing, Unit] =
-            apply(rate, value)(key, `)(`)(dir)(?, -, *, <, >, +).tap(_ => exec(code))
+          def apply(rate: Rate, value: `()`)(key: String, `)(`: FiberRef[`)(`])(dir: `π-$`)(! : Boolean, ? : Promise[Nothing, Boolean], - : CyclicBarrier, + : Semaphore[UIO], * : Ref[`[]`])
+                   (using %, /, \)
+                   (using `Π-Map`[String, `Π-Set`[String]], String): ZStream[Any, Nothing, Unit] =
+            output(rate, value)(key, `)(`)(dir)(ZIO.unit)(!, ?, -, +, *)
 
           /**
-            * linear constant replication output guard w/ pace w/ code
+            * modulo constant replication output guard w/ pace
             */
-          def apply[T](rate: Rate, pace: Duration, value: `()`)(key: String, `)(`: FiberRef[`)(`])(dir: `π-$`)(code: => Task[T])(? : Promise[Nothing, Boolean], - : CyclicBarrier, * : Option[Semaphore[UIO]], < : Ref[`[]`], > : Ref[`[]`], + : Semaphore[UIO])
+          def apply(rate: Rate, pace: Duration, value: `()`)(key: String, `)(`: FiberRef[`)(`])(dir: `π-$`)(! : Boolean, ? : Promise[Nothing, Boolean], - : CyclicBarrier, + : Semaphore[UIO], * : Ref[`[]`])
+                   (using %, /, \)
+                   (using `Π-Map`[String, `Π-Set`[String]], String): ZStream[Any, Nothing, Unit] =
+            output(rate, value)(key, `)(`)(dir)(ZIO.sleep(pace))(!, ?, -, +, *)
+
+          /**
+            * modulo constant replication output guard w/ code
+            */
+          def apply[T](rate: Rate, value: `()`)(key: String, `)(`: FiberRef[`)(`])(dir: `π-$`)(code: => Task[T])(! : Boolean, ? : Promise[Nothing, Boolean], - : CyclicBarrier, + : Semaphore[UIO], * : Ref[`[]`])
                       (using %, /, \)
                       (using `Π-Map`[String, `Π-Set`[String]], String): ZStream[Any, Nothing, Unit] =
-            apply(rate, pace, value)(key, `)(`)(dir)(?, -, *, <, >, +).tap(_ => exec(code))
+            output(rate, value)(key, `)(`)(dir)(exec(code).unit)(!, ?, -, +, *)
+
+          /**
+            * modulo constant replication output guard w/ pace w/ code
+            */
+          def apply[T](rate: Rate, pace: Duration, value: `()`)(key: String, `)(`: FiberRef[`)(`])(dir: `π-$`)(code: => Task[T])(! : Boolean, ? : Promise[Nothing, Boolean], - : CyclicBarrier, + : Semaphore[UIO], * : Ref[`[]`])
+                      (using %, /, \)
+                      (using `Π-Map`[String, `Π-Set`[String]], String): ZStream[Any, Nothing, Unit] =
+            output(rate, value)(key, `)(`)(dir)(exec(code) *> ZIO.sleep(pace))(!, ?, -, +, *)
 
           object `(*)`:
 
             /**
-              * linear variable replication output guard
+              * modulo variable replication output guard
               */
-            def apply[S: ClassTag](_1: 1)(rate: Rate, value: => S)(key: String, `)(`: FiberRef[`)(`])(dir: `π-$`)(? : Promise[Nothing, Boolean], - : CyclicBarrier, * : Option[Semaphore[UIO]], < : Ref[`[]`], > : Ref[`[]`], + : Semaphore[UIO])
+            def apply[S: ClassTag](_1: 1)(rate: Rate, value: => S)(key: String, `)(`: FiberRef[`)(`])(dir: `π-$`)(! : Boolean, ? : Promise[Nothing, Boolean], - : CyclicBarrier, + : Semaphore[UIO], * : Ref[`[]`])
                                          (using DummyImplicit)
                                          (using %, /, \)
                                          (using `Π-Map`[String, `Π-Set`[String]], String): ZStream[Any, Nothing, Unit] =
               if classTag[S].runtimeClass eq self.getClass
               then
-                self.π.`(!)`.`(+)`(rate, value.asInstanceOf[`()`])(key, `)(`)(dir)(?, -, *, <, >, +)
+                self.π.`(!)`.`(+)`(rate, value.asInstanceOf[`()`])(key, `)(`)(dir)(!, ?, -, +, *)
               else
-                apply[S](1)(rate, ZIO.attempt(value))(key, `)(`)(dir)(?, -, *, <, >, +)
+                apply[S](1)(rate, ZIO.attempt(value))(key, `)(`)(dir)(!, ?, -, +, *)
 
             /**
-              * linear variable replication output guard w/ pace
+              * modulo variable replication output guard w/ pace
               */
-            def apply[S: ClassTag](_2: 2)(rate: Rate, pace: Duration, value: => S)(key: String, `)(`: FiberRef[`)(`])(dir: `π-$`)(? : Promise[Nothing, Boolean], - : CyclicBarrier, * : Option[Semaphore[UIO]], < : Ref[`[]`], > : Ref[`[]`], + : Semaphore[UIO])
+            def apply[S: ClassTag](_2: 2)(rate: Rate, pace: Duration, value: => S)(key: String, `)(`: FiberRef[`)(`])(dir: `π-$`)(! : Boolean, ? : Promise[Nothing, Boolean], - : CyclicBarrier, + : Semaphore[UIO], * : Ref[`[]`])
                                          (using DummyImplicit)
                                          (using %, /, \)
                                          (using `Π-Map`[String, `Π-Set`[String]], String): ZStream[Any, Nothing, Unit] =
               if classTag[S].runtimeClass eq self.getClass
               then
-                self.π.`(!)`.`(+)`(rate, pace, value.asInstanceOf[`()`])(key, `)(`)(dir)(?, -, *, <, >, +)
+                self.π.`(!)`.`(+)`(rate, pace, value.asInstanceOf[`()`])(key, `)(`)(dir)(!, ?, -, +, *)
               else
-                apply[S](2)(rate, pace, ZIO.attempt(value))(key, `)(`)(dir)(?, -, *, <, >, +)
+                apply[S](2)(rate, pace, ZIO.attempt(value))(key, `)(`)(dir)(!, ?, -, +, *)
 
             /**
-              * linear variable replication output guard w/ code
+              * modulo variable replication output guard w/ code
               */
-            def apply[S: ClassTag, T](_3: 3)(rate: Rate, value: => S)(key: String, `)(`: FiberRef[`)(`])(dir: `π-$`)(code: => Task[T])(? : Promise[Nothing, Boolean], - : CyclicBarrier, * : Option[Semaphore[UIO]], < : Ref[`[]`], > : Ref[`[]`], + : Semaphore[UIO])
+            def apply[S: ClassTag, T](_3: 3)(rate: Rate, value: => S)(key: String, `)(`: FiberRef[`)(`])(dir: `π-$`)(code: => Task[T])(! : Boolean, ? : Promise[Nothing, Boolean], - : CyclicBarrier, + : Semaphore[UIO], * : Ref[`[]`])
                                             (using DummyImplicit)
                                             (using %, /, \)
                                             (using `Π-Map`[String, `Π-Set`[String]], String): ZStream[Any, Nothing, Unit] =
               if classTag[S].runtimeClass eq self.getClass
               then
-                self.π.`(!)`.`(+)`(rate, value.asInstanceOf[`()`])(key, `)(`)(dir)(code)(?, -, *, <, >, +)
+                self.π.`(!)`.`(+)`(rate, value.asInstanceOf[`()`])(key, `)(`)(dir)(code)(!, ?, -, +, *)
               else
-                apply[S, T](3)(rate, ZIO.attempt(value))(key, `)(`)(dir)(code)(?, -, *, <, >, +)
+                apply[S, T](3)(rate, ZIO.attempt(value))(key, `)(`)(dir)(code)(!, ?, -, +, *)
 
             /**
-              * linear variable replication output guard w/ pace w/ code
+              * modulo variable replication output guard w/ pace w/ code
               */
-            def apply[S: ClassTag, T](_4: 4)(rate: Rate, pace: Duration, value: => S)(key: String, `)(`: FiberRef[`)(`])(dir: `π-$`)(code: => Task[T])(? : Promise[Nothing, Boolean], - : CyclicBarrier, * : Option[Semaphore[UIO]], < : Ref[`[]`], > : Ref[`[]`], + : Semaphore[UIO])
+            def apply[S: ClassTag, T](_4: 4)(rate: Rate, pace: Duration, value: => S)(key: String, `)(`: FiberRef[`)(`])(dir: `π-$`)(code: => Task[T])(! : Boolean, ? : Promise[Nothing, Boolean], - : CyclicBarrier, + : Semaphore[UIO], * : Ref[`[]`])
                                             (using DummyImplicit)
                                             (using %, /, \)
                                             (using `Π-Map`[String, `Π-Set`[String]], String): ZStream[Any, Nothing, Unit] =
               if classTag[S].runtimeClass eq self.getClass
               then
-                self.π.`(!)`.`(+)`(rate, pace, value.asInstanceOf[`()`])(key, `)(`)(dir)(code)(?, -, *, <, >, +)
+                self.π.`(!)`.`(+)`(rate, pace, value.asInstanceOf[`()`])(key, `)(`)(dir)(code)(!, ?, -, +, *)
               else
-                apply[S, T](4)(rate, pace, ZIO.attempt(value))(key, `)(`)(dir)(code)(?, -, *, <, >, +)
+                apply[S, T](4)(rate, pace, ZIO.attempt(value))(key, `)(`)(dir)(code)(!, ?, -, +, *)
 
             /**
-              * linear variable replication output guard
+              * variable output
               */
-            def apply[S: ClassTag](_1: 1)(rate: Rate, value: => Task[S])(key: String, `)(`: FiberRef[`)(`])(dir: `π-$`)(? : Promise[Nothing, Boolean], - : CyclicBarrier, * : Option[Semaphore[UIO]], < : Ref[`[]`], > : Ref[`[]`], + : Semaphore[UIO])
+            private def output[S](rate: Rate, value: => Task[S])(key: String, `)(`: FiberRef[`)(`])(dir: `π-$`)(sleep: UIO[Unit])(! : Boolean, ? : Promise[Nothing, Boolean], - : CyclicBarrier, + : Semaphore[UIO], * : Ref[`[]`])
+                                 (using % : %, / : /, \ : \)
+                                 (implicit `π-elvis`: `Π-Map`[String, `Π-Set`[String]],
+                                           ^ : String): ZStream[Any, Nothing, Unit] =
+              for
+                discard  <- if ! then ZStream.fromZIO(exclude(key)) *> ZStream.succeed(false)
+                            else ZStream.fromZIO(?.await)
+                _        <- if discard then ZStream.fromZIO(-.await.exit) else ZStream.unit
+                if !discard
+                promise  <- ZStream.fromZIO(Promise.make[Nothing, Option[<>]])
+                continue <- ZStream.fromZIO(Promise.make[Nothing, Option[<>]].flatMap(Ref.make))
+                _        <- if ! then ZStream.unit
+                            else ZStream.fromZIO(promise.succeed(None))
+                enabled  <- ZStream.fromZIO(promise.isDone.negate.flatMap(Ref.make))
+                `)(`     <- ZStream.fromZIO(`)(`.get)
+                _        <- ZStream.fromZIO(/.offer(^ -> key -> ((promise -> continue, `)(` -> dir), (map(dir.ord), Some(Left(())), rate))))
+                cb_fb_in <- ZStream.fromZIO(promise.await)
+                discard  <- if ! then ZStream.fromZIO(?.succeed(cb_fb_in eq None) *> ?.await)
+                            else ZStream.succeed(false)
+                _        <- if discard then ZStream.fromZIO(-.await.exit) else ZStream.unit
+                if !discard
+                sr <- ZStream.fromZIO(Ref.make(false))
+                _  <- ZStream.fromZIOOption {
+                  for
+                    _        <- +.acquire.unlessZIO(enabled.get)
+                    _        <- \(%.update { m => m + (^ + key -> (true, m(^ + key).asInstanceOf[(Boolean, +)]._2)) }).unlessZIO(enabled.get)
+                    cb_fb_in <- continue.get.flatMap(_.await)
+                    _        <- Promise.make[Nothing, Option[<>]].flatMap(continue.set)
+                    _        <- enabled.set(false)
+                    _        <- if cb_fb_in eq None then sr.set(true) *> +.release *> -.await.exit *> ZIO.fail(None)
+                                else
+                                  val (cbarrier, fiber, input) = cb_fb_in.get
+                                  (value: UIO[S]).map(new `()`(_)).flatMap(input.set(_) *> cbarrier.await.exit *> fiber.join)
+                  yield
+                    ()
+                }.repeat(Schedule.recurUntilZIO(_ => sr.get))
+                _  <- ZStream.fromZIO(sleep)
+                _  <- ZStream.fromZIO(+.release)
+              yield
+                ()
+
+            /**
+              * modulo variable replication output guard
+              */
+            def apply[S: ClassTag](_1: 1)(rate: Rate, value: => Task[S])(key: String, `)(`: FiberRef[`)(`])(dir: `π-$`)(! : Boolean, ? : Promise[Nothing, Boolean], - : CyclicBarrier, + : Semaphore[UIO], * : Ref[`[]`])
                                          (using %, /, \)
                                          (using `Π-Map`[String, `Π-Set`[String]], String): ZStream[Any, Nothing, Unit] =
-              apply[S](2)(rate, Duration.Zero, value)(key, `)(`)(dir)(?, -, *, <, >, +)
-
-            /**
-              * linear variable replication output guard w/ pace
-              */
-            def apply[S: ClassTag](_2: 2)(rate: Rate, pace: Duration, value: => Task[S])(key: String, `)(`: FiberRef[`)(`])(dir: `π-$`)(? : Promise[Nothing, Boolean], - : CyclicBarrier, * : Option[Semaphore[UIO]], < : Ref[`[]`], > : Ref[`[]`], + : Semaphore[UIO])
-                                         (using % : %, / : /, \ : \)
-                                         (implicit `π-elvis`: `Π-Map`[String, `Π-Set`[String]],
-                                                   ^ : String): ZStream[Any, Nothing, Unit] =
               if classTag[S].runtimeClass eq self.getClass
               then
-                ZStream.fromZIO(ZIO.suspendSucceed(value.asInstanceOf[Task[`()`]]: UIO[`()`])).flatMap(self.π.`(!)`.`(+)`(rate, pace, _)(key, `)(`)(dir)(?, -, *, <, >, +))
+                ZStream.fromZIO(ZIO.suspendSucceed(value.asInstanceOf[Task[`()`]]: UIO[`()`])).flatMap(self.π.`(!)`.`(+)`(rate, _)(key, `)(`)(dir)(!, ?, -, +, *))
               else
-                for
-                  discard  <- if None eq * then ZStream.fromZIO(exclude(key)) *> ZStream.succeed(false)
-                              else ZStream.fromZIO(?.await)
-                  _        <- if discard then ZStream.fromZIO(-.await.exit) else ZStream.unit
-                  if !discard
-                  promise  <- ZStream.fromZIO(Promise.make[Nothing, Option[<>]])
-                  continue <- ZStream.fromZIO(Promise.make[Nothing, Option[<>]].flatMap(Ref.make))
-                  _        <- if None eq * then ZStream.unit
-                              else ZStream.fromZIO(promise.succeed(None))
-                  enabled  <- ZStream.fromZIO(promise.isDone.negate.flatMap(Ref.make))
-                  `)(`     <- ZStream.fromZIO(`)(`.get)
-                  _        <- ZStream.fromZIO(/.offer(^ -> key -> ((promise -> continue, `)(` -> dir), (map(dir.ord), Some(Left(())), rate))))
-                  cb_fb_in <- ZStream.fromZIO(promise.await)
-                  discard  <- if None eq * then ZStream.fromZIO(?.succeed(cb_fb_in eq None) *> ?.await)
-                              else ZStream.succeed(false)
-                  _        <- if discard then ZStream.fromZIO(-.await.exit) else ZStream.unit
-                  if !discard
-                  sr <- ZStream.fromZIO(Ref.make(false))
-                  _  <- ZStream.fromZIOOption {
-                    for
-                      _        <- -.await.exit
-                      _        <- *.fold(ZIO.unit)(_.acquire)
-                      _        <- \(%.update { m => m + (^ + key -> (true, m(^ + key).asInstanceOf[(Boolean, +)]._2)) }).unlessZIO(enabled.get)
-                      cb_fb_in <- continue.get.flatMap(_.await)
-                      _        <- Promise.make[Nothing, Option[<>]].flatMap(continue.set)
-                      _        <- enabled.set(false)
-                      _        <- if cb_fb_in eq None then sr.set(true) *> +.release *> -.await.exit *> ZIO.fail(None)
-                                  else
-                                    val (cbarrier, fiber, input) = cb_fb_in.get
-                                    (value: UIO[S]).map(new `()`(_)).flatMap(input.set(_) *> cbarrier.await.exit *> fiber.join)
-                    yield
-                      ()
-                  }.repeat(Schedule.recurUntilZIO(_ => sr.get) >>> Schedule.spaced(pace))
-                  _  <- ZStream.fromZIO(+.release)
-                yield
-                  ()
+                output[S](rate, value)(key, `)(`)(dir)(ZIO.unit)(!, ?, -, +, *)
 
             /**
-              * linear variable replication output guard w/ code
+              * modulo variable replication output guard w/ pace
               */
-            def apply[S: ClassTag, T](_3: 3)(rate: Rate, value: => Task[S])(key: String, `)(`: FiberRef[`)(`])(dir: `π-$`)(code: => Task[T])(? : Promise[Nothing, Boolean], - : CyclicBarrier, * : Option[Semaphore[UIO]], < : Ref[`[]`], > : Ref[`[]`], + : Semaphore[UIO])
-                                            (using %, /, \)
-                                            (using `Π-Map`[String, `Π-Set`[String]], String): ZStream[Any, Nothing, Unit] =
-              apply[S](1)(rate, value)(key, `)(`)(dir)(?, -, *, <, >, +).tap(_ => exec(code))
+            def apply[S: ClassTag](_2: 2)(rate: Rate, pace: Duration, value: => Task[S])(key: String, `)(`: FiberRef[`)(`])(dir: `π-$`)(! : Boolean, ? : Promise[Nothing, Boolean], - : CyclicBarrier, + : Semaphore[UIO], * : Ref[`[]`])
+                                         (using %, /, \)
+                                         (using `Π-Map`[String, `Π-Set`[String]], String): ZStream[Any, Nothing, Unit] =
+              if classTag[S].runtimeClass eq self.getClass
+              then
+                ZStream.fromZIO(ZIO.suspendSucceed(value.asInstanceOf[Task[`()`]]: UIO[`()`])).flatMap(self.π.`(!)`.`(+)`(rate, pace, _)(key, `)(`)(dir)(!, ?, -, +, *))
+              else
+                output[S](rate, value)(key, `)(`)(dir)(ZIO.sleep(pace))(!, ?, -, +, *)
 
             /**
-              * linear variable replication output guard w/ pace w/ code
+              * modulo variable replication output guard w/ code
               */
-            def apply[S: ClassTag, T](_4: 4)(rate: Rate, pace: Duration, value: => Task[S])(key: String, `)(`: FiberRef[`)(`])(dir: `π-$`)(code: => Task[T])(? : Promise[Nothing, Boolean], - : CyclicBarrier, * : Option[Semaphore[UIO]], < : Ref[`[]`], > : Ref[`[]`], + : Semaphore[UIO])
+            def apply[S: ClassTag, T](_3: 3)(rate: Rate, value: => Task[S])(key: String, `)(`: FiberRef[`)(`])(dir: `π-$`)(code: => Task[T])(! : Boolean, ? : Promise[Nothing, Boolean], - : CyclicBarrier, + : Semaphore[UIO], * : Ref[`[]`])
                                             (using %, /, \)
                                             (using `Π-Map`[String, `Π-Set`[String]], String): ZStream[Any, Nothing, Unit] =
-              apply[S](2)(rate, pace, value)(key, `)(`)(dir)(?, -, *, <, >, +).tap(_ => exec(code))
+              if classTag[S].runtimeClass eq self.getClass
+              then
+                ZStream.fromZIO(ZIO.suspendSucceed(value.asInstanceOf[Task[`()`]]: UIO[`()`])).flatMap(self.π.`(!)`.`(+)`(rate, _)(key, `)(`)(dir)(code)(!, ?, -, +, *))
+              else
+                output[S](rate, value)(key, `)(`)(dir)(exec(code).unit)(!, ?, -, +, *)
+
+            /**
+              * modulo variable replication output guard w/ pace w/ code
+              */
+            def apply[S: ClassTag, T](_4: 4)(rate: Rate, pace: Duration, value: => Task[S])(key: String, `)(`: FiberRef[`)(`])(dir: `π-$`)(code: => Task[T])(! : Boolean, ? : Promise[Nothing, Boolean], - : CyclicBarrier, + : Semaphore[UIO], * : Ref[`[]`])
+                                            (using %, /, \)
+                                            (using `Π-Map`[String, `Π-Set`[String]], String): ZStream[Any, Nothing, Unit] =
+              if classTag[S].runtimeClass eq self.getClass
+              then
+                ZStream.fromZIO(ZIO.suspendSucceed(value.asInstanceOf[Task[`()`]]: UIO[`()`])).flatMap(self.π.`(!)`.`(+)`(rate, pace, _)(key, `)(`)(dir)(code)(!, ?, -, +, *))
+              else
+                output[S](rate, value)(key, `)(`)(dir)(exec(code) *> ZIO.sleep(pace))(!, ?, -, +, *)
 
           /**
-            * linear replication input guard
+            * input
             */
-          def apply(rate: Rate)(key: String, `)(`: FiberRef[`)(`])(dir: `π-$`)(? : Promise[Nothing, Boolean], - : CyclicBarrier, * : Option[Semaphore[UIO]], < : Ref[`[]`], > : Ref[`[]`], + : Semaphore[UIO])
-                   (using %, /, \)
-                   (using `Π-Map`[String, `Π-Set`[String]], String): ZStream[Any, Nothing, `()`] =
-            apply(rate, Duration.Zero)(key, `)(`)(dir)(?, -, *, <, >, +)
-
-          /**
-            * linear replication input guard w/ pace
-            */
-          def apply(rate: Rate, pace: Duration)(key: String, `)(`: FiberRef[`)(`])(dir: `π-$`)(? : Promise[Nothing, Boolean], - : CyclicBarrier, * : Option[Semaphore[UIO]], < : Ref[`[]`], > : Ref[`[]`], + : Semaphore[UIO])
-                   (using % : %, / : /, \ : \)
-                   (implicit `π-elvis`: `Π-Map`[String, `Π-Set`[String]],
-                             ^ : String): ZStream[Any, Nothing, `()`] =
+          private def input(rate: Rate)(key: String, `)(`: FiberRef[`)(`])(dir: `π-$`)(sleep: UIO[Unit])(! : Boolean, ? : Promise[Nothing, Boolean], - : CyclicBarrier, + : Semaphore[UIO], * : Ref[`[]`])
+                           (using % : %, / : /, \ : \)
+                           (implicit `π-elvis`: `Π-Map`[String, `Π-Set`[String]],
+                                     ^ : String): ZStream[Any, Nothing, `()`] =
             for
-              discard  <- if None eq * then ZStream.fromZIO(exclude(key)) *> ZStream.succeed(false)
+              discard  <- if ! then ZStream.fromZIO(exclude(key)) *> ZStream.succeed(false)
                           else ZStream.fromZIO(?.await)
               _        <- if discard then ZStream.fromZIO(-.await.exit) else ZStream.unit
               if !discard
               promise  <- ZStream.fromZIO(Promise.make[Nothing, Option[<>]])
               continue <- ZStream.fromZIO(Promise.make[Nothing, Option[<>]].flatMap(Ref.make))
-              _        <- if None eq * then ZStream.unit
+              _        <- if ! then ZStream.unit
                           else ZStream.fromZIO(promise.succeed(None))
               enabled  <- ZStream.fromZIO(promise.isDone.negate.flatMap(Ref.make))
               `)(`     <- ZStream.fromZIO(`)(`.get)
               result   <- ZStream.fromZIO(Ref.make[`()`](null))
               _        <- ZStream.fromZIO(/.offer(^ -> key -> ((promise -> continue, `)(` -> dir), (map(dir.ord), Some(Right(result)), rate))))
               cb_fb_in <- ZStream.fromZIO(promise.await)
-              discard  <- if None eq * then ZStream.fromZIO(?.succeed(cb_fb_in eq None) *> ?.await)
+              discard  <- if ! then ZStream.fromZIO(?.succeed(cb_fb_in eq None) *> ?.await)
                           else ZStream.succeed(false)
               _        <- if discard then ZStream.fromZIO(-.await.exit) else ZStream.unit
               if !discard
               sr <- ZStream.fromZIO(Ref.make(false))
-              _  <- ZStream.fromZIOOption {
+              it <- ZStream.fromZIOOption {
                 for
-                  _        <- -.await.exit
-                  _        <- *.fold(ZIO.unit)(_.acquire)
+                  _        <- +.acquire.unlessZIO(enabled.get)
                   _        <- \(%.update { m => m + (^ + key -> (true, m(^ + key).asInstanceOf[(Boolean, +)]._2)) }).unlessZIO(enabled.get)
                   cb_fb_in <- continue.get.flatMap(_.await)
                   _        <- Promise.make[Nothing, Option[<>]].flatMap(continue.set)
                   _        <- enabled.set(false)
-                  _        <- if cb_fb_in eq None then sr.set(true) *> +.release *> -.await.exit *> ZIO.fail(None)
+                  it       <- if cb_fb_in eq None then sr.set(true) *> +.release *> -.await.exit *> ZIO.fail(None)
                               else
                                 val (cbarrier, fiber, _) = cb_fb_in.get
-                                cbarrier.await.exit *> fiber.join
+                                cbarrier.await.exit *> fiber.join *> result.get
                 yield
-                  ()
-              }.repeat(Schedule.recurUntilZIO(_ => sr.get) >>> Schedule.spaced(pace))
+                  it
+              }.repeat(Schedule.recurUntilZIO(_ => sr.get))
+              _  <- ZStream.fromZIO(sleep)
               _  <- ZStream.fromZIO(+.release)
-              it <- ZStream.fromZIO(result.get)
             yield
               it
 
           /**
-            * linear replication input guard w/ code
+            * input w/ code
             */
-          def apply[T](rate: Rate)(key: String, `)(`: FiberRef[`)(`])(dir: `π-$`)(code: T => Task[T])(? : Promise[Nothing, Boolean], - : CyclicBarrier, * : Option[Semaphore[UIO]], < : Ref[`[]`], > : Ref[`[]`], + : Semaphore[UIO])
-                      (using %, /, \)
-                      (using `Π-Map`[String, `Π-Set`[String]], String): ZStream[Any, Nothing, `()`] =
-            apply(rate)(key, `)(`)(dir)(?, -, *, <, >, +).mapZIO { it => exec(code(it.`()`[T])).map(new `()`(_)) }
+          private def input[T](rate: Rate)(key: String, `)(`: FiberRef[`)(`])(dir: `π-$`)(code: T => Task[T])(sleep: UIO[Unit])(! : Boolean, ? : Promise[Nothing, Boolean], - : CyclicBarrier, + : Semaphore[UIO], * : Ref[`[]`])
+                             (using % : %, / : /, \ : \)
+                             (implicit `π-elvis`: `Π-Map`[String, `Π-Set`[String]],
+                                       ^ : String): ZStream[Any, Nothing, `()`] =
+            for
+              discard  <- if ! then ZStream.fromZIO(exclude(key)) *> ZStream.succeed(false)
+                          else ZStream.fromZIO(?.await)
+              _        <- if discard then ZStream.fromZIO(-.await.exit) else ZStream.unit
+              if !discard
+              promise  <- ZStream.fromZIO(Promise.make[Nothing, Option[<>]])
+              continue <- ZStream.fromZIO(Promise.make[Nothing, Option[<>]].flatMap(Ref.make))
+              _        <- if ! then ZStream.unit
+                          else ZStream.fromZIO(promise.succeed(None))
+              enabled  <- ZStream.fromZIO(promise.isDone.negate.flatMap(Ref.make))
+              `)(`     <- ZStream.fromZIO(`)(`.get)
+              result   <- ZStream.fromZIO(Ref.make[`()`](null))
+              _        <- ZStream.fromZIO(/.offer(^ -> key -> ((promise -> continue, `)(` -> dir), (map(dir.ord), Some(Right(result)), rate))))
+              cb_fb_in <- ZStream.fromZIO(promise.await)
+              discard  <- if ! then ZStream.fromZIO(?.succeed(cb_fb_in eq None) *> ?.await)
+                          else ZStream.succeed(false)
+              _        <- if discard then ZStream.fromZIO(-.await.exit) else ZStream.unit
+              if !discard
+              sr <- ZStream.fromZIO(Ref.make(false))
+              it <- ZStream.fromZIOOption {
+                for
+                  _        <- +.acquire.unlessZIO(enabled.get)
+                  _        <- \(%.update { m => m + (^ + key -> (true, m(^ + key).asInstanceOf[(Boolean, +)]._2)) }).unlessZIO(enabled.get)
+                  cb_fb_in <- continue.get.flatMap(_.await)
+                  _        <- Promise.make[Nothing, Option[<>]].flatMap(continue.set)
+                  _        <- enabled.set(false)
+                  it       <- if cb_fb_in eq None then sr.set(true) *> +.release *> -.await.exit *> ZIO.fail(None)
+                              else
+                                val (cbarrier, fiber, _) = cb_fb_in.get
+                                cbarrier.await.exit *> fiber.join *> result.get.map(_.`()`[T]).map((code andThen exec)(_).map(new `()`(_)))
+                yield
+                  it
+              }.repeat(Schedule.recurUntilZIO(_ => sr.get))
+              _  <- ZStream.fromZIO(sleep)
+              _  <- ZStream.fromZIO(+.release)
+            yield
+              it
 
           /**
-            * linear replication input guard w/ pace w/ code
+            * modulo replication input guard
             */
-          def apply[T](rate: Rate, pace: Duration)(key: String, `)(`: FiberRef[`)(`])(dir: `π-$`)(code: T => Task[T])(? : Promise[Nothing, Boolean], - : CyclicBarrier, * : Option[Semaphore[UIO]], < : Ref[`[]`], > : Ref[`[]`], + : Semaphore[UIO])
+          def apply(rate: Rate)(key: String, `)(`: FiberRef[`)(`])(dir: `π-$`)(! : Boolean, ? : Promise[Nothing, Boolean], - : CyclicBarrier, + : Semaphore[UIO], * : Ref[`[]`])
+                   (using %, /, \)
+                   (using `Π-Map`[String, `Π-Set`[String]], String): ZStream[Any, Nothing, `()`] =
+            input(rate)(key, `)(`)(dir)(ZIO.unit)(!, ?, -, +, *)
+
+          /**
+            * modulo replication input guard w/ pace
+            */
+          def apply(rate: Rate, pace: Duration)(key: String, `)(`: FiberRef[`)(`])(dir: `π-$`)(! : Boolean, ? : Promise[Nothing, Boolean], - : CyclicBarrier, + : Semaphore[UIO], * : Ref[`[]`])
+                   (using %, /, \)
+                   (using `Π-Map`[String, `Π-Set`[String]], String): ZStream[Any, Nothing, `()`] =
+            input(rate)(key, `)(`)(dir)(ZIO.sleep(pace))(!, ?, -, +, *)
+
+          /**
+            * modulo replication input guard w/ code
+            */
+          def apply[T](rate: Rate)(key: String, `)(`: FiberRef[`)(`])(dir: `π-$`)(code: T => Task[T])(! : Boolean, ? : Promise[Nothing, Boolean], - : CyclicBarrier, + : Semaphore[UIO], * : Ref[`[]`])
                       (using %, /, \)
                       (using `Π-Map`[String, `Π-Set`[String]], String): ZStream[Any, Nothing, `()`] =
-            apply(rate, pace)(key, `)(`)(dir)(?, -, *, <, >, +).mapZIO { it => exec(code(it.`()`[T])).map(new `()`(_)) }
+            input[T](rate)(key, `)(`)(dir)(code)(ZIO.unit)(!, ?, -, +, *)
+
+          /**
+            * modulo replication input guard w/ pace w/ code
+            */
+          def apply[T](rate: Rate, pace: Duration)(key: String, `)(`: FiberRef[`)(`])(dir: `π-$`)(code: T => Task[T])(! : Boolean, ? : Promise[Nothing, Boolean], - : CyclicBarrier, + : Semaphore[UIO], * : Ref[`[]`])
+                      (using %, /, \)
+                      (using `Π-Map`[String, `Π-Set`[String]], String): ZStream[Any, Nothing, `()`] =
+            input[T](rate)(key, `)(`)(dir)(code)(ZIO.sleep(pace))(!, ?, -, +, *)
 
         object `(ν)`:
 
@@ -706,14 +814,6 @@ package object sΠ:
             * replication bound output guard
             */
           def apply(rate: Rate)(key: String, `)(`: FiberRef[`)(`])(dir: `π-$`)
-                   (using %, /, \)
-                   (using `Π-Map`[String, `Π-Set`[String]], String): ZStream[Any, Nothing, `()`] =
-            apply(rate, Duration.Zero)(key, `)(`)(dir)
-
-          /**
-            * replication bound output guard w/ pace
-            */
-          def apply(rate: Rate, pace: Duration)(key: String, `)(`: FiberRef[`)(`])(dir: `π-$`)
                    (using % : %, / : /, \ : \)
                    (implicit `π-elvis`: `Π-Map`[String, `Π-Set`[String]],
                              ^ : String): ZStream[Any, Nothing, `()`] =
@@ -733,16 +833,24 @@ package object sΠ:
                   cb_fb_in <- continue.get.flatMap(_.await)
                   _        <- Promise.make[Nothing, Option[<>]].flatMap(continue.set)
                   _        <- enabled.set(false)
-                  it        = sΠ.ν()
+                  it       <- sΠ.ν()
                   _        <- if cb_fb_in eq None then sr.set(true) *> ZIO.fail(None)
                               else
                                 val (cbarrier, fiber, input) = cb_fb_in.get
                                 input.set(it) *> cbarrier.await.exit *> fiber.join
                 yield
                   it
-              }.repeat(Schedule.recurUntilZIO(_ => sr.get) >>> Schedule.spaced(pace))
+              }.repeat(Schedule.recurUntilZIO(_ => sr.get))
             yield
               it
+
+          /**
+            * replication bound output guard w/ pace
+            */
+          def apply(rate: Rate, pace: Duration)(key: String, `)(`: FiberRef[`)(`])(dir: `π-$`)
+                   (using %, /, \)
+                   (using `Π-Map`[String, `Π-Set`[String]], String): ZStream[Any, Nothing, `()`] =
+            apply(rate)(key, `)(`)(dir).tap(_ => ZIO.sleep(pace))
 
           /**
             * replication bound output guard w/ code
@@ -758,20 +866,12 @@ package object sΠ:
           def apply[T](rate: Rate, pace: Duration)(key: String, `)(`: FiberRef[`)(`])(dir: `π-$`)(code: => Task[T])
                       (using %, /, \)
                       (using `Π-Map`[String, `Π-Set`[String]], String): ZStream[Any, Nothing, `()`] =
-            apply(rate, pace)(key, `)(`)(dir).tap(_ => exec(code))
+            apply[T](rate)(key, `)(`)(dir)(code).tap(_ => ZIO.sleep(pace))
 
         /**
           * constant replication output guard
           */
         def apply(rate: Rate, value: `()`)(key: String, `)(`: FiberRef[`)(`])(dir: `π-$`)
-                 (using %, /, \)
-                 (using `Π-Map`[String, `Π-Set`[String]], String): ZStream[Any, Nothing, Unit] =
-          apply(rate, Duration.Zero, value)(key, `)(`)(dir)
-
-        /**
-          * constant replication output guard w/ pace
-          */
-        def apply(rate: Rate, pace: Duration, value: `()`)(key: String, `)(`: FiberRef[`)(`])(dir: `π-$`)
                  (using % : %, / : /, \ : \)
                  (implicit `π-elvis`: `Π-Map`[String, `Π-Set`[String]],
                            ^ : String): ZStream[Any, Nothing, Unit] =
@@ -797,9 +897,17 @@ package object sΠ:
                               input.set(value) *> cbarrier.await.exit *> fiber.join
               yield
                 ()
-            }.repeat(Schedule.recurUntilZIO(_ => sr.get) >>> Schedule.spaced(pace))
+            }.repeat(Schedule.recurUntilZIO(_ => sr.get))
           yield
             ()
+
+        /**
+          * constant replication output guard w/ pace
+          */
+        def apply(rate: Rate, pace: Duration, value: `()`)(key: String, `)(`: FiberRef[`)(`])(dir: `π-$`)
+                 (using %, /, \)
+                 (using `Π-Map`[String, `Π-Set`[String]], String): ZStream[Any, Nothing, Unit] =
+          apply(rate, value)(key, `)(`)(dir).tap(_ => ZIO.sleep(pace))
 
         /**
           * constant replication output guard w/ code
@@ -815,7 +923,7 @@ package object sΠ:
         def apply[T](rate: Rate, pace: Duration, value: `()`)(key: String, `)(`: FiberRef[`)(`])(dir: `π-$`)(code: => Task[T])
                  (using %, /, \)
                  (using `Π-Map`[String, `Π-Set`[String]], String): ZStream[Any, Nothing, Unit] =
-          apply(rate, pace, value)(key, `)(`)(dir).tap(_ => exec(code))
+          apply[T](rate, value)(key, `)(`)(dir)(code).tap(_ => ZIO.sleep(pace))
 
         object `(*)`:
 
@@ -875,20 +983,12 @@ package object sΠ:
             * variable replication output guard
             */
           def apply[S: ClassTag](_1: 1)(rate: Rate, value: => Task[S])(key: String, `)(`: FiberRef[`)(`])(dir: `π-$`)
-                                       (using %, /, \)
-                                       (using `Π-Map`[String, `Π-Set`[String]], String): ZStream[Any, Nothing, Unit] =
-            apply[S](2)(rate, Duration.Zero, value)(key, `)(`)(dir)
-
-          /**
-            * variable replication output guard w/ pace
-            */
-          def apply[S: ClassTag](_2: 2)(rate: Rate, pace: Duration, value: => Task[S])(key: String, `)(`: FiberRef[`)(`])(dir: `π-$`)
                                        (using % : %, / : /, \ : \)
                                        (implicit `π-elvis`: `Π-Map`[String, `Π-Set`[String]],
                                                  ^ : String): ZStream[Any, Nothing, Unit] =
             if classTag[S].runtimeClass eq self.getClass
             then
-              ZStream.fromZIO(ZIO.suspendSucceed(value.asInstanceOf[Task[`()`]]: UIO[`()`])).flatMap(self.π.`(!)`(rate, pace, _)(key, `)(`)(dir))
+              ZStream.fromZIO(ZIO.suspendSucceed(value.asInstanceOf[Task[`()`]]: UIO[`()`])).flatMap(self.π.`(!)`(rate, _)(key, `)(`)(dir))
             else
               for
                 _        <- ZStream.fromZIO(exclude(key))
@@ -912,9 +1012,17 @@ package object sΠ:
                                   (value: UIO[S]).map(new `()`(_)).flatMap(input.set(_) *> cbarrier.await.exit *> fiber.join)
                   yield
                     ()
-                }.repeat(Schedule.recurUntilZIO(_ => sr.get) >>> Schedule.spaced(pace))
+                }.repeat(Schedule.recurUntilZIO(_ => sr.get))
               yield
                 ()
+
+          /**
+            * variable replication output guard w/ pace
+            */
+          def apply[S: ClassTag](_2: 2)(rate: Rate, pace: Duration, value: => Task[S])(key: String, `)(`: FiberRef[`)(`])(dir: `π-$`)
+                                       (using %, /, \)
+                                       (using `Π-Map`[String, `Π-Set`[String]], String): ZStream[Any, Nothing, Unit] =
+            apply[S](1)(rate, value)(key, `)(`)(dir).tap(_ => ZIO.sleep(pace))
 
           /**
             * variable replication output guard w/ code
@@ -930,20 +1038,12 @@ package object sΠ:
           def apply[S: ClassTag, T](_4: 4)(rate: Rate, pace: Duration, value: => Task[S])(key: String, `)(`: FiberRef[`)(`])(dir: `π-$`)(code: => Task[T])
                                           (using %, /, \)
                                           (using `Π-Map`[String, `Π-Set`[String]], String): ZStream[Any, Nothing, Unit] =
-            apply[S](2)(rate, pace, value)(key, `)(`)(dir).tap(_ => exec(code))
+            apply[S, T](3)(rate, value)(key, `)(`)(dir)(code).tap(_ => ZIO.sleep(pace))
 
         /**
           * replication input guard
           */
         def apply(rate: Rate)(key: String, `)(`: FiberRef[`)(`])(dir: `π-$`)
-                 (using %, /, \)
-                 (using `Π-Map`[String, `Π-Set`[String]], String): ZStream[Any, Nothing, `()`] =
-          apply(rate, Duration.Zero)(key, `)(`)(dir)
-
-        /**
-          * replication input guard w/ pace
-          */
-        def apply(rate: Rate, pace: Duration)(key: String, `)(`: FiberRef[`)(`])(dir: `π-$`)
                  (using % : %, / : /, \ : \)
                  (implicit `π-elvis`: `Π-Map`[String, `Π-Set`[String]],
                            ^ : String): ZStream[Any, Nothing, `()`] =
@@ -958,22 +1058,29 @@ package object sΠ:
             cb_fb_in <- ZStream.fromZIO(promise.await)
             if cb_fb_in ne None
             sr <- ZStream.fromZIO(Ref.make(false))
-            _  <- ZStream.fromZIOOption {
+            it <- ZStream.fromZIOOption {
               for
                 _        <- \(%.update { m => m + (^ + key -> (true, m(^ + key).asInstanceOf[(Boolean, +)]._2)) }).unlessZIO(enabled.get)
                 cb_fb_in <- continue.get.flatMap(_.await)
                 _        <- Promise.make[Nothing, Option[<>]].flatMap(continue.set)
                 _        <- enabled.set(false)
-                _        <- if cb_fb_in eq None then sr.set(true) *> ZIO.fail(None)
+                it       <- if cb_fb_in eq None then sr.set(true) *> ZIO.fail(None)
                             else
                               val (cbarrier, fiber, _) = cb_fb_in.get
-                              cbarrier.await.exit *> fiber.join
+                              cbarrier.await.exit *> fiber.join *> result.get
               yield
-                ()
-            }.repeat(Schedule.recurUntilZIO(_ => sr.get) >>> Schedule.spaced(pace))
-            it <- ZStream.fromZIO(result.get)
+                it
+            }.repeat(Schedule.recurUntilZIO(_ => sr.get))
           yield
             it
+
+        /**
+          * replication input guard w/ pace
+          */
+        def apply(rate: Rate, pace: Duration)(key: String, `)(`: FiberRef[`)(`])(dir: `π-$`)
+                 (using %, /, \)
+                 (using `Π-Map`[String, `Π-Set`[String]], String): ZStream[Any, Nothing, `()`] =
+          apply(rate)(key, `)(`)(dir).tap(_ => ZIO.sleep(pace))
 
         /**
           * replication input guard w/ code
@@ -981,7 +1088,7 @@ package object sΠ:
         def apply[T](rate: Rate)(key: String, `)(`: FiberRef[`)(`])(dir: `π-$`)(code: T => Task[T])
                     (using %, /, \)
                     (using `Π-Map`[String, `Π-Set`[String]], String): ZStream[Any, Nothing, `()`] =
-          apply(rate)(key, `)(`)(dir).mapZIO { it => exec(code(it.`()`[T])).map(new `()`(_)) }
+          apply(rate)(key, `)(`)(dir).map(_.`()`[T]).mapZIO((code andThen exec)(_).map(new `()`(_)))
 
         /**
           * replication input guard w/ pace w/ code
@@ -989,7 +1096,7 @@ package object sΠ:
         def apply[T](rate: Rate, pace: Duration)(key: String, `)(`: FiberRef[`)(`])(dir: `π-$`)(code: T => Task[T])
                     (using %, /, \)
                     (using `Π-Map`[String, `Π-Set`[String]], String): ZStream[Any, Nothing, `()`] =
-          apply(rate, pace)(key, `)(`)(dir).mapZIO { it => exec(code(it.`()`[T])).map(new `()`(_)) }
+          apply[T](rate)(key, `)(`)(dir)(code).tap(_ => ZIO.sleep(pace))
 
       object `(ν)`:
 
@@ -1019,7 +1126,7 @@ package object sΠ:
         def apply(rate: Rate, pace: Duration)(key: String, `)(`: FiberRef[`)(`])(dir: `π-$`)
                  (using %, /)
                  (using `Π-Map`[String, `Π-Set`[String]], String): ZStream[Any, Nothing, `()`] =
-          apply(rate)(key, `)(`)(dir) <* ZStream.fromZIO(ZIO.sleep(pace))
+          apply(rate)(key, `)(`)(dir).tap(_ => ZIO.sleep(pace))
 
         /**
           * bound output prefix w/ code
@@ -1035,7 +1142,7 @@ package object sΠ:
         def apply[T](rate: Rate, pace: Duration)(key: String, `)(`: FiberRef[`)(`])(dir: `π-$`)(code: => Task[T])
                     (using %, /)
                     (using `Π-Map`[String, `Π-Set`[String]], String): ZStream[Any, Nothing, `()`] =
-          apply(rate, pace)(key, `)(`)(dir).tap(_ => exec(code))
+          apply[T](rate)(key, `)(`)(dir)(code).tap(_ => ZIO.sleep(pace))
 
       /**
         * constant output prefix
@@ -1062,7 +1169,7 @@ package object sΠ:
       def apply(rate: Rate, pace: Duration, value: `()`)(key: String, `)(`: FiberRef[`)(`])(dir: `π-$`)
                (using %, /)
                (using `Π-Map`[String, `Π-Set`[String]], String): ZStream[Any, Nothing, Unit] =
-          apply(rate, value)(key, `)(`)(dir) <* ZStream.fromZIO(ZIO.sleep(pace))
+          apply(rate, value)(key, `)(`)(dir).tap(_ => ZIO.sleep(pace))
 
       /**
         * constant output prefix w/ code
@@ -1078,7 +1185,7 @@ package object sΠ:
       def apply[T](rate: Rate, pace: Duration, value: `()`)(key: String, `)(`: FiberRef[`)(`])(dir: `π-$`)(code: => Task[T])
                   (using %, /)
                   (using `Π-Map`[String, `Π-Set`[String]], String): ZStream[Any, Nothing, Unit] =
-        apply(rate, pace, value)(key, `)(`)(dir).tap(_ => exec(code))
+        apply[T](rate, value)(key, `)(`)(dir)(code).tap(_ => ZIO.sleep(pace))
 
       object `(*)`:
 
@@ -1163,7 +1270,7 @@ package object sΠ:
         def apply[S: ClassTag](_2: 2)(rate: Rate, pace: Duration, value: => Task[S])(key: String, `)(`: FiberRef[`)(`])(dir: `π-$`)
                                      (using %, /)
                                      (using `Π-Map`[String, `Π-Set`[String]], String): ZStream[Any, Nothing, Unit] =
-          apply[S](1)(rate, value)(key, `)(`)(dir) <* ZStream.fromZIO(ZIO.sleep(pace))
+          apply[S](1)(rate, value)(key, `)(`)(dir).tap(_ => ZIO.sleep(pace))
 
         /**
           * variable output prefix w/ code
@@ -1179,7 +1286,7 @@ package object sΠ:
         def apply[S: ClassTag, T](_4: 4)(rate: Rate, pace: Duration, value: => Task[S])(key: String, `)(`: FiberRef[`)(`])(dir: `π-$`)(code: => Task[T])
                                         (using %, /)
                                         (using `Π-Map`[String, `Π-Set`[String]], String): ZStream[Any, Nothing, Unit] =
-          apply[S](2)(rate, pace, value)(key, `)(`)(dir).tap(_ => exec(code))
+          apply[S, T](3)(rate, value)(key, `)(`)(dir)(code).tap(_ => ZIO.sleep(pace))
 
       /**
         * input prefix
@@ -1197,8 +1304,7 @@ package object sΠ:
           cb_fb_in <- ZStream.fromZIO(promise.await)
           if cb_fb_in ne None
           (cbarrier, fiber, _) = cb_fb_in.get
-          _  <- ZStream.fromZIO(cbarrier.await.exit *> fiber.join)
-          it <- ZStream.fromZIO(result.get)
+          it <- ZStream.fromZIO(cbarrier.await.exit *> fiber.join *> result.get)
         yield
           it
 
@@ -1208,7 +1314,7 @@ package object sΠ:
       def apply(rate: Rate, pace: Duration)(key: String, `)(`: FiberRef[`)(`])(dir: `π-$`)
                (using %, /)
                (using `Π-Map`[String, `Π-Set`[String]], String): ZStream[Any, Nothing, `()`] =
-        apply(rate)(key, `)(`)(dir) <* ZStream.fromZIO(ZIO.sleep(pace))
+        apply(rate)(key, `)(`)(dir).tap(_ => ZIO.sleep(pace))
 
       /**
         * input prefix w/ code
@@ -1216,7 +1322,7 @@ package object sΠ:
       def apply[T](rate: Rate)(key: String, `)(`: FiberRef[`)(`])(dir: `π-$`)(code: T => Task[T])
                   (using %, /)
                   (using `Π-Map`[String, `Π-Set`[String]], String): ZStream[Any, Nothing, `()`] =
-        apply(rate)(key, `)(`)(dir).mapZIO { it => exec(code(it.`()`[T])).map(new `()`(_)) }
+        apply(rate)(key, `)(`)(dir).map(_.`()`[T]).mapZIO((code andThen exec)(_).map(new `()`(_)))
 
       /**
         * input prefix w/ pace w/ code
@@ -1224,7 +1330,7 @@ package object sΠ:
       def apply[T](rate: Rate, pace: Duration)(key: String, `)(`: FiberRef[`)(`])(dir: `π-$`)(code: T => Task[T])
                   (using %, /)
                   (using `Π-Map`[String, `Π-Set`[String]], String): ZStream[Any, Nothing, `()`] =
-        apply(rate, pace)(key, `)(`)(dir).mapZIO { it => exec(code(it.`()`[T])).map(new `()`(_)) }
+        apply[T](rate)(key, `)(`)(dir)(code).tap(_ => ZIO.sleep(pace))
 
     object ζ:
 
@@ -1232,44 +1338,32 @@ package object sΠ:
 
         object `(+)`:
 
-          /**
-            * linear replication capability guard
-            */
-          def apply(rate: Rate)(key: String, `)(`: FiberRef[`)(`])(cap: `π-ζ`)(? : Promise[Nothing, Boolean], - : CyclicBarrier, * : Option[Semaphore[UIO]], < : Ref[`[]`], > : Ref[`[]`], + : Semaphore[UIO])
-                   (using %, /, \)
-                   (using `Π-Map`[String, `Π-Set`[String]], String): ZStream[Any, Nothing, Unit] =
-            apply(rate, Duration.Zero)(key, `)(`)(cap)(?, -, *, <, >, +)
-
-          /**
-            * linear replication capability guard w/ pace
-            */
-          def apply(rate: Rate, pace: Duration)(key: String, `)(`: FiberRef[`)(`])(cap: `π-ζ`)(? : Promise[Nothing, Boolean], - : CyclicBarrier, * : Option[Semaphore[UIO]], < : Ref[`[]`], > : Ref[`[]`], + : Semaphore[UIO])
-                   (using % : %, / : /, \ : \)
-                   (implicit `π-elvis`: `Π-Map`[String, `Π-Set`[String]],
-                             ^ : String): ZStream[Any, Nothing, Unit] =
+          private def apply(rate: Rate)(key: String, `)(`: FiberRef[`)(`])(cap: `π-ζ`)(sleep: UIO[Unit])(! : Boolean, ? : Promise[Nothing, Boolean], - : CyclicBarrier, + : Semaphore[UIO], * : Ref[`[]`])
+                           (using % : %, / : /, \ : \)
+                           (implicit `π-elvis`: `Π-Map`[String, `Π-Set`[String]],
+                                     ^ : String): ZStream[Any, Nothing, Unit] =
             for
-              discard  <- if None eq * then ZStream.fromZIO(exclude(key)) *> ZStream.succeed(false)
+              discard  <- if ! then ZStream.fromZIO(exclude(key)) *> ZStream.succeed(false)
                           else ZStream.fromZIO(?.await)
               _        <- if discard then ZStream.fromZIO(-.await.exit) else ZStream.unit
               if !discard
               promise  <- ZStream.fromZIO(Promise.make[Nothing, Option[<>]])
               continue <- ZStream.fromZIO(Promise.make[Nothing, Option[<>]].flatMap(Ref.make))
-              _        <- if None eq * then ZStream.unit
+              _        <- if ! then ZStream.unit
                           else ZStream.fromZIO(promise.succeed(None))
               enabled  <- ZStream.fromZIO(promise.isDone.negate.flatMap(Ref.make))
               polarity  = cap == `π-enter` || cap == `π-exit` || cap == `π-merge+`
               `)(`     <- ZStream.fromZIO(`)(`.get)
               _        <- ZStream.fromZIO(/.offer(^ -> key -> ((promise -> continue, `)(` -> cap), (map(cap.ord), Some(if polarity then Right(null) else Left(())), rate))))
               cb_fb_in <- ZStream.fromZIO(promise.await)
-              discard  <- if None eq * then ZStream.fromZIO(?.succeed(cb_fb_in eq None) *> ?.await)
+              discard  <- if ! then ZStream.fromZIO(?.succeed(cb_fb_in eq None) *> ?.await)
                           else ZStream.succeed(false)
               _        <- if discard then ZStream.fromZIO(-.await.exit) else ZStream.unit
               if !discard
               sr <- ZStream.fromZIO(Ref.make(false))
               _  <- ZStream.fromZIOOption {
                 for
-                  _        <- -.await.exit
-                  _        <- *.fold(ZIO.unit)(_.acquire)
+                  _        <- +.acquire.unlessZIO(enabled.get)
                   _        <- \(%.update { m => m + (^ + key -> (true, m(^ + key).asInstanceOf[(Boolean, +)]._2)) }).unlessZIO(enabled.get)
                   cb_fb_in <- continue.get.flatMap(_.await)
                   _        <- Promise.make[Nothing, Option[<>]].flatMap(continue.set)
@@ -1280,39 +1374,48 @@ package object sΠ:
                                 cbarrier.await.exit *> fiber.join
                  yield
                    ()
-              }.repeat(Schedule.recurUntilZIO(_ => sr.get) >>> Schedule.spaced(pace))
+              }.repeat(Schedule.recurUntilZIO(_ => sr.get))
+              _  <- ZStream.fromZIO(sleep)
               _  <- ZStream.fromZIO(+.release)
             yield
               ()
 
           /**
-            * linear replication capability guard w/ code
+            * modulo replication capability guard
             */
-          def apply[T](rate: Rate)(key: String, `)(`: FiberRef[`)(`])(cap: `π-ζ`)(code: => Task[T])(? : Promise[Nothing, Boolean], - : CyclicBarrier, * : Option[Semaphore[UIO]], < : Ref[`[]`], > : Ref[`[]`], + : Semaphore[UIO])
-                      (using %, /, \)
-                      (using `Π-Map`[String, `Π-Set`[String]], String): ZStream[Any, Nothing, Unit] =
-            apply(rate)(key, `)(`)(cap)(?, -, *, <, >, +).tap(_ => exec(code))
+          def apply(rate: Rate)(key: String, `)(`: FiberRef[`)(`])(cap: `π-ζ`)(! : Boolean, ? : Promise[Nothing, Boolean], - : CyclicBarrier, + : Semaphore[UIO], * : Ref[`[]`])
+                   (using %, /, \)
+                   (using `Π-Map`[String, `Π-Set`[String]], String): ZStream[Any, Nothing, Unit] =
+            this(rate)(key, `)(`)(cap)(ZIO.unit)(!, ?, -, +, *)
 
           /**
-            * linear replication capability guard w/ pace w/ code
+            * modulo replication capability guard w/ pace
             */
-          def apply[T](rate: Rate, pace: Duration)(key: String, `)(`: FiberRef[`)(`])(cap: `π-ζ`)(code: => Task[T])(? : Promise[Nothing, Boolean], - : CyclicBarrier, * : Option[Semaphore[UIO]], < : Ref[`[]`], > : Ref[`[]`], + : Semaphore[UIO])
+          def apply(rate: Rate, pace: Duration)(key: String, `)(`: FiberRef[`)(`])(cap: `π-ζ`)(! : Boolean, ? : Promise[Nothing, Boolean], - : CyclicBarrier, + : Semaphore[UIO], * : Ref[`[]`])
+                   (using %, /, \)
+                   (using `Π-Map`[String, `Π-Set`[String]], String): ZStream[Any, Nothing, Unit] =
+            this(rate)(key, `)(`)(cap)(ZIO.sleep(pace))(!, ?, -, +, *)
+
+          /**
+            * modulo replication capability guard w/ code
+            */
+          def apply[T](rate: Rate)(key: String, `)(`: FiberRef[`)(`])(cap: `π-ζ`)(code: => Task[T])(! : Boolean, ? : Promise[Nothing, Boolean], - : CyclicBarrier, + : Semaphore[UIO], * : Ref[`[]`])
                       (using %, /, \)
                       (using `Π-Map`[String, `Π-Set`[String]], String): ZStream[Any, Nothing, Unit] =
-            apply(rate, pace)(key, `)(`)(cap)(?, -, *, <, >, +).tap(_ => exec(code))
+            this(rate)(key, `)(`)(cap)(exec(code).unit)(!, ?, -, +, *)
+
+          /**
+            * modulo replication capability guard w/ pace w/ code
+            */
+          def apply[T](rate: Rate, pace: Duration)(key: String, `)(`: FiberRef[`)(`])(cap: `π-ζ`)(code: => Task[T])(! : Boolean, ? : Promise[Nothing, Boolean], - : CyclicBarrier, + : Semaphore[UIO], * : Ref[`[]`])
+                      (using %, /, \)
+                      (using `Π-Map`[String, `Π-Set`[String]], String): ZStream[Any, Nothing, Unit] =
+            this(rate)(key, `)(`)(cap)(exec(code).unit *> ZIO.sleep(pace))(!, ?, -, +, *)
 
         /**
           * replication capability guard
           */
         def apply(rate: Rate)(key: String, `)(`: FiberRef[`)(`])(cap: `π-ζ`)
-                 (using %, /, \)
-                 (using `Π-Map`[String, `Π-Set`[String]], String): ZStream[Any, Nothing, Unit] =
-          apply(rate, Duration.Zero)(key, `)(`)(cap)
-
-        /**
-          * replication capability guard w/ pace
-          */
-        def apply(rate: Rate, pace: Duration)(key: String, `)(`: FiberRef[`)(`])(cap: `π-ζ`)
                  (using % : %, / : /, \ : \)
                  (implicit `π-elvis`: `Π-Map`[String, `Π-Set`[String]],
                            ^ : String): ZStream[Any, Nothing, Unit] =
@@ -1339,9 +1442,17 @@ package object sΠ:
                               cbarrier.await.exit *> fiber.join
                yield
                  ()
-            }.repeat(Schedule.recurUntilZIO(_ => sr.get) >>> Schedule.spaced(pace))
+            }.repeat(Schedule.recurUntilZIO(_ => sr.get))
           yield
             ()
+
+        /**
+          * replication capability guard w/ pace
+          */
+        def apply(rate: Rate, pace: Duration)(key: String, `)(`: FiberRef[`)(`])(cap: `π-ζ`)
+                 (using %, /, \)
+                 (using `Π-Map`[String, `Π-Set`[String]], String): ZStream[Any, Nothing, Unit] =
+          apply(rate)(key, `)(`)(cap).tap(_ => ZIO.sleep(pace))
 
         /**
           * replication capability guard w/ code
@@ -1357,7 +1468,7 @@ package object sΠ:
         def apply[T](rate: Rate, pace: Duration)(key: String, `)(`: FiberRef[`)(`])(cap: `π-ζ`)(code: => Task[T])
                     (using %, /, \)
                     (using `Π-Map`[String, `Π-Set`[String]], String): ZStream[Any, Nothing, Unit] =
-          apply(rate, pace)(key, `)(`)(cap).tap(_ => exec(code))
+          apply[T](rate)(key, `)(`)(cap)(code).tap(_ => ZIO.sleep(pace))
 
       /**
         * capability prefix
@@ -1385,7 +1496,7 @@ package object sΠ:
       def apply(rate: Rate, pace: Duration)(key: String, `)(`: FiberRef[`)(`])(cap: `π-ζ`)
                (using %, /)
                (using `Π-Map`[String, `Π-Set`[String]], String): ZStream[Any, Nothing, Unit] =
-        apply(rate)(key, `)(`)(cap) <* ZStream.fromZIO(ZIO.sleep(pace))
+        apply(rate)(key, `)(`)(cap).tap(_ => ZIO.sleep(pace))
 
       /**
         * capability prefix w/ code
@@ -1401,7 +1512,7 @@ package object sΠ:
       def apply[T](rate: Rate, pace: Duration)(key: String, `)(`: FiberRef[`)(`])(cap: `π-ζ`)(code: => Task[T])
                   (using %, /)
                   (using `Π-Map`[String, `Π-Set`[String]], String): ZStream[Any, Nothing, Unit] =
-        apply(rate, pace)(key, `)(`)(cap).tap(_ => exec(code))
+        apply[T](rate)(key, `)(`)(cap)(code).tap(_ => ZIO.sleep(pace))
 
     override def toString: String = if name == null then "null" else name.toString
 

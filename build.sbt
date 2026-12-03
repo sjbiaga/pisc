@@ -1,7 +1,7 @@
 import Dependencies._
 import CommandBAin._
 
-ThisBuild / scalaVersion := "3.10.0"
+ThisBuild / scalaVersion := "3.10.2-RC2"
 
 Global / resolvers += "confluent" at "https://packages.confluent.io/maven"
 
@@ -11,7 +11,7 @@ val scala3Opts = Seq("-feature", "-language:implicitConversions", "-indent", "-X
 // val scala2Opts = Seq("-feature", "-language:implicitConversions", "-explaintypes", "-deprecation", "-Ytasty-reader")
 // val scala3Opts = Seq("-feature", "-language:implicitConversions", "-explain-types", "-indent", "-new-syntax")
 
-lazy val root = (project in file("."))
+lazy val root = (project in file("ba"))
   .aggregate(feedback, beam4traces, flink4traces, spark4traces, `ce-main`, `ce-main_`, `cef-main`, `cef-main_`, `zio-main`, `zio-main_`, `ziof-main`, `ziof-main_`, `fs2-main`, `fs2-main_`, `zs-main`, `zs-main_`)
   .settings(
     name := "BioAmbients2Scala",
@@ -19,8 +19,8 @@ lazy val root = (project in file("."))
     organizationName := "sjbiaga",
     version := "1.0",
     maxErrors := 5,
-    scalaVersion := "3.10.0",
-    crossScalaVersions ++= Seq("2.13.18", "3.10.0"),
+    scalaVersion := "3.10.2-RC2",
+    crossScalaVersions ++= Seq("2.13.18", "3.10.2-RC2"),
     scalacOptions ++= scala3Opts, // :+ "-Xprint:typer",
     commands += bain,
     libraryDependencies ++= Seq(scalameta, parsercombinators, circe, ip4s, munit % Test) ++ elastic4s
@@ -34,7 +34,7 @@ lazy val feedback = (project in file("feedback"))
     organizationName := "sjbiaga",
     version := "1.0",
     maxErrors := 5,
-    scalaVersion := "3.10.0",
+    scalaVersion := "3.10.2-RC2",
     scalaJSLinkerConfig ~= { _.withModuleKind(ModuleKind.ESModule) },
     scalaJSUseMainModuleInitializer := true
   )
@@ -57,8 +57,8 @@ lazy val flink4traces = (project in file("flink4traces"))
     organizationName := "sjbiaga",
     version := "1.0",
     maxErrors := 5,
-    scalaVersion := "3.10.0",
-    crossScalaVersions ++= Seq("2.13.18", "3.10.0"),
+    scalaVersion := "3.10.2-RC2",
+    crossScalaVersions ++= Seq("2.13.18", "3.10.2-RC2"),
     scalacOptions ++= scala3Opts, // :+ "-Xprint:typer",
   )
 
@@ -80,8 +80,8 @@ lazy val traces = (project in file("traces"))
     organizationName := "sjbiaga",
     version := "1.0",
     maxErrors := 5,
-    scalaVersion := "3.10.0",
-    crossScalaVersions ++= Seq("2.13.18", "3.10.0"),
+    scalaVersion := "3.10.2-RC2",
+    crossScalaVersions ++= Seq("2.13.18", "3.10.2-RC2"),
     scalacOptions ++= scala3Opts, // :+ "-Xprint:typer",
     libraryDependencies ++= Seq(munit % Test)
   )
@@ -93,8 +93,8 @@ lazy val traces_ = (project in file("traces_"))
     organizationName := "sjbiaga",
     version := "1.0",
     maxErrors := 5,
-    scalaVersion := "3.10.0",
-    crossScalaVersions ++= Seq("2.13.18", "3.10.0"),
+    scalaVersion := "3.10.2-RC2",
+    crossScalaVersions ++= Seq("2.13.18", "3.10.2-RC2"),
     scalacOptions ++= scala3Opts, // :+ "-Xprint:typer",
     libraryDependencies ++= Seq(circe, kafka, avro, avroʹ, rabbitmq, amazonsqs, munit % Test)
   )
@@ -107,8 +107,8 @@ lazy val `ce-main` = (project in file("ce/main"))
     organizationName := "sjbiaga",
     version := "1.0",
     maxErrors := 5,
-    scalaVersion := "3.10.0",
-    crossScalaVersions ++= Seq("2.13.18", "3.10.0"),
+    scalaVersion := "3.10.2-RC2",
+    crossScalaVersions ++= Seq("2.13.18", "3.10.2-RC2"),
     scalacOptions ++= scala3Opts, // :+ "-Xprint:typer",
     libraryDependencies ++= Seq(breeze, scaffeine, catseffect, catsstm, munit % Test) ++ http4s.tail.tail
   )
@@ -121,8 +121,8 @@ lazy val `ce-main_` = (project in file("ce/main_"))
     organizationName := "sjbiaga",
     version := "1.0",
     maxErrors := 5,
-    scalaVersion := "3.10.0",
-    crossScalaVersions ++= Seq("2.13.18", "3.10.0"),
+    scalaVersion := "3.10.2-RC2",
+    crossScalaVersions ++= Seq("2.13.18", "3.10.2-RC2"),
     scalacOptions ++= scala3Opts, // :+ "-Xprint:typer",
     libraryDependencies ++= Seq(breeze, scaffeine, catseffect, catsstm, circe, fs2circe, munit % Test) ++ http4s
   )
@@ -135,8 +135,8 @@ lazy val `cef-main` = (project in file("cef/main"))
     organizationName := "sjbiaga",
     version := "1.0",
     maxErrors := 5,
-    scalaVersion := "3.10.0",
-    crossScalaVersions ++= Seq("2.13.18", "3.10.0"),
+    scalaVersion := "3.10.2-RC2",
+    crossScalaVersions ++= Seq("2.13.18", "3.10.2-RC2"),
     scalacOptions ++= scala3Opts, // :+ "-Xprint:typer",
     libraryDependencies ++= Seq(breeze, scaffeine, catseffect, catsstm, munit % Test) ++ http4s.tail.tail
   )
@@ -149,8 +149,8 @@ lazy val `cef-main_` = (project in file("cef/main_"))
     organizationName := "sjbiaga",
     version := "1.0",
     maxErrors := 5,
-    scalaVersion := "3.10.0",
-    crossScalaVersions ++= Seq("2.13.18", "3.10.0"),
+    scalaVersion := "3.10.2-RC2",
+    crossScalaVersions ++= Seq("2.13.18", "3.10.2-RC2"),
     scalacOptions ++= scala3Opts, // :+ "-Xprint:typer",
     libraryDependencies ++= Seq(breeze, scaffeine, catseffect, catsstm, circe, fs2circe, munit % Test) ++ http4s
   )
@@ -163,8 +163,8 @@ lazy val `zio-main` = (project in file("zio/main"))
     organizationName := "sjbiaga",
     version := "1.0",
     maxErrors := 5,
-    scalaVersion := "3.10.0",
-    crossScalaVersions ++= Seq("2.13.18", "3.10.0"),
+    scalaVersion := "3.10.2-RC2",
+    crossScalaVersions ++= Seq("2.13.18", "3.10.2-RC2"),
     scalacOptions ++= scala3Opts, // :+ "-Xprint:typer",
     libraryDependencies ++= Seq(breeze, scaffeine, zc, zh, zic, munit % Test)
   )
@@ -177,8 +177,8 @@ lazy val `zio-main_` = (project in file("zio/main_"))
     organizationName := "sjbiaga",
     version := "1.0",
     maxErrors := 5,
-    scalaVersion := "3.10.0",
-    crossScalaVersions ++= Seq("2.13.18", "3.10.0"),
+    scalaVersion := "3.10.2-RC2",
+    crossScalaVersions ++= Seq("2.13.18", "3.10.2-RC2"),
     scalacOptions ++= scala3Opts, // :+ "-Xprint:typer",
     libraryDependencies ++= Seq(breeze, scaffeine, zc, zh, zic, munit % Test)
   )
@@ -191,8 +191,8 @@ lazy val `ziof-main` = (project in file("ziof/main"))
     organizationName := "sjbiaga",
     version := "1.0",
     maxErrors := 5,
-    scalaVersion := "3.10.0",
-    crossScalaVersions ++= Seq("2.13.18", "3.10.0"),
+    scalaVersion := "3.10.2-RC2",
+    crossScalaVersions ++= Seq("2.13.18", "3.10.2-RC2"),
     scalacOptions ++= scala3Opts, // :+ "-Xprint:typer",
     libraryDependencies ++= Seq(breeze, scaffeine, zc, zh, zic, munit % Test)
   )
@@ -205,8 +205,8 @@ lazy val `ziof-main_` = (project in file("ziof/main_"))
     organizationName := "sjbiaga",
     version := "1.0",
     maxErrors := 5,
-    scalaVersion := "3.10.0",
-    crossScalaVersions ++= Seq("2.13.18", "3.10.0"),
+    scalaVersion := "3.10.2-RC2",
+    crossScalaVersions ++= Seq("2.13.18", "3.10.2-RC2"),
     scalacOptions ++= scala3Opts, // :+ "-Xprint:typer",
     libraryDependencies ++= Seq(breeze, scaffeine, zc, zh, zic, munit % Test)
   )
@@ -219,8 +219,8 @@ lazy val `fs2-main` = (project in file("fs2/main"))
     organizationName := "sjbiaga",
     version := "1.0",
     maxErrors := 5,
-    scalaVersion := "3.10.0",
-    crossScalaVersions ++= Seq("2.13.18", "3.10.0"),
+    scalaVersion := "3.10.2-RC2",
+    crossScalaVersions ++= Seq("2.13.18", "3.10.2-RC2"),
     scalacOptions ++= scala3Opts, // :+ "-Xprint:typer",
     libraryDependencies ++= Seq(breeze, scaffeine, fs2, catsstm, munit % Test) ++ http4s.tail.tail
   )
@@ -233,8 +233,8 @@ lazy val `fs2-main_` = (project in file("fs2/main_"))
     organizationName := "sjbiaga",
     version := "1.0",
     maxErrors := 5,
-    scalaVersion := "3.10.0",
-    crossScalaVersions ++= Seq("2.13.18", "3.10.0"),
+    scalaVersion := "3.10.2-RC2",
+    crossScalaVersions ++= Seq("2.13.18", "3.10.2-RC2"),
     scalacOptions ++= scala3Opts, // :+ "-Xprint:typer",
     libraryDependencies ++= Seq(breeze, scaffeine, fs2, catsstm, circe, fs2circe, munit % Test) ++ http4s
   )
@@ -247,8 +247,8 @@ lazy val `zs-main` = (project in file("zs/main"))
     organizationName := "sjbiaga",
     version := "1.0",
     maxErrors := 5,
-    scalaVersion := "3.10.0",
-    crossScalaVersions ++= Seq("2.13.18", "3.10.0"),
+    scalaVersion := "3.10.2-RC2",
+    crossScalaVersions ++= Seq("2.13.18", "3.10.2-RC2"),
     scalacOptions ++= scala3Opts, // :+ "-Xprint:typer",
     libraryDependencies ++= Seq(breeze, scaffeine, zc, zh, zs, zic, munit % Test)
   )
@@ -261,13 +261,11 @@ lazy val `zs-main_` = (project in file("zs/main_"))
     organizationName := "sjbiaga",
     version := "1.0",
     maxErrors := 5,
-    scalaVersion := "3.10.0",
-    crossScalaVersions ++= Seq("2.13.18", "3.10.0"),
+    scalaVersion := "3.10.2-RC2",
+    crossScalaVersions ++= Seq("2.13.18", "3.10.2-RC2"),
     scalacOptions ++= scala3Opts, // :+ "-Xprint:typer",
     libraryDependencies ++= Seq(breeze, scaffeine, zc, zh, zs, zic, munit % Test)
   )
-
-unmanagedSources / excludeFilter := "ce*/*.scala" || "[fz]s*/*.scala" || "examples/*.scala"
 
 // ThisBuild / evictionErrorLevel := Level.Info
 

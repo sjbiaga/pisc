@@ -26,7 +26,7 @@ The BNF formal grammar for processes is the following.
     LEAF           ::= "[" NAME ("="|"≠") NAME "]" CHOICE
                      | "if" NAME ("="|"≠") NAME "then" CHOICE "else" CHOICE
                      | NAME ("="|"≠") NAME "?" CHOICE ":" CHOICE
-                     | "!" [ SCALE ] [ PACE ] [ "." μ "." ] CHOICE
+                     | ("!"|"¡") [ SCALE ] [ PACE ] [ "." μ "." ] CHOICE
                      | [ LABEL ] "[" CHOICE "]"
                      | CAPITAL
                      | INVOCATION
@@ -328,17 +328,17 @@ which is appended records to, the `.xml` file gets always overwritten.
 Emitters
 --------
 
-- [Cats Effect](https://github.com/sjbiaga/pisc/tree/bioambients/ce/README.md)
+- [Cats Effect](https://github.com/sjbiaga/pisc/tree/bioambients/ce)
 
-- [Cats Effect (flatMap)](https://github.com/sjbiaga/pisc/tree/bioambients/cef/README.md)
+- [Cats Effect (flatMap)](https://github.com/sjbiaga/pisc/tree/bioambients/cef)
 
-- [ZIO](https://github.com/sjbiaga/pisc/tree/bioambients/zio/README.md)
+- [ZIO](https://github.com/sjbiaga/pisc/tree/bioambients/zio)
 
-- [ZIO (flatMap)](https://github.com/sjbiaga/pisc/tree/bioambients/ziof/README.md)
+- [ZIO (flatMap)](https://github.com/sjbiaga/pisc/tree/bioambients/ziof)
 
-- [FS2](https://github.com/sjbiaga/pisc/tree/bioambients/fs2/README.md)
+- [FS2](https://github.com/sjbiaga/pisc/tree/bioambients/fs2)
 
-- [ZStream](https://github.com/sjbiaga/pisc/tree/bioambients/zs/README.md)
+- [ZStream](https://github.com/sjbiaga/pisc/tree/bioambients/zs)
 
 
 Branches

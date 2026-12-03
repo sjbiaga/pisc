@@ -36,7 +36,7 @@
 
 ⟦ EXCLUDE = yes ⟧
 
-⟦ REPLICATION = (LINEAR,no) ⟧
+⟦ REPLICATION = (MODULO,no) ⟧
 
 Sem(s) = ! 2* .s?{r}. r?{r}. τ/*_ <- println('r)*/.
 
@@ -44,13 +44,13 @@ Sem(s) = ! 2* .s?{r}. r?{r}. τ/*_ <- println('r)*/.
 
 ⟦ EXCLUDE = no ⟧
 
-⟦ REPLICATION = (LINEAR,yes) ⟧
+⟦ REPLICATION = (MODULO,yes) ⟧
 
 Sem(s) = ! 2* .s?{r}. r?{r}. τ/*_ <- println('r)*/.
 
 ##################################################################### Clients ##
 
-⟦ REPLICATION = (LINEAR,no) ⟧
+⟦ REPLICATION = (MODULO,no) ⟧
 
 ####################################################################### Macro ##
 

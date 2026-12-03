@@ -39,7 +39,7 @@ import _root_.cats.syntax.traverse.*
 
 import _root_.cats.effect.{ IO, Deferred, ExitCode, FiberIO, Ref, Resource }
 import _root_.cats.effect.kernel.Outcome.Succeeded
-import _root_.cats.effect.std.{ AtomicCell, CyclicBarrier, PQueue, Queue, Semaphore }
+import _root_.cats.effect.std.{ AtomicCell, CyclicBarrier, Queue, Semaphore }
 
 import `Π-dump`.*
 import `Π-stats`.*
@@ -50,15 +50,16 @@ package object `Π-loop`:
   private val barsx = "pisc.bioambients.replications.exitcode.ignore"
 
 
-  import sΠ.{ `Π-Map`, `Π-Set`, Ordʹ, `π-$`, `π-ζ`, `)(`, `()` }
+  import sΠ.{ `Π-Map`, `Π-Set`, Ordʹ, `π-$`, `π-ζ`, `)(`, `{}`, `()` }
 
   type <> = (Double, CyclicBarrier[IO], FiberIO[Unit], Ref[IO, `()`])
 
   type ++ = ((Deferred[IO, Option[<>]], Ref[IO, Deferred[IO, Option[<>]]]), (`)(`, Ordʹ))
-  type + = (++, ({}, Option[Either[Unit, Ref[IO, `()`]]], Rate))
+  type + = (++, (`{}`, Option[Either[Unit, Ref[IO, `()`]]], Rate))
 
   type % = AtomicCell[IO, Map[String, Int | (Boolean, +)]]
 
+  type !! = Deferred[IO, Unit]
   type ! = Deferred[IO, ExitCode]
 
   type &| = Ref[IO, Long]
@@ -67,8 +68,8 @@ package object `Π-loop`:
 
   type \ = IO[Unit] => IO[Unit]
 
-  type ++++ = (Double, Ref[IO, `()`], (++, ++))
-  type ** = PQueue[IO, (Int, List[((String, String), ++++)])]
+  type ++++ = (Double, (`{}`, Ref[IO, `()`]), (++, ++))
+  type ** = Queue[IO, List[((String, String), ++++)]]
 
   type * = Semaphore[IO]
 
@@ -92,9 +93,6 @@ package object `Π-loop`:
                             pauseRD_stopR_exitRD: AtomicCell[IO, ((Deferred[IO, Unit], Boolean), Deferred[IO, Unit])],
                             initR: Ref[IO, Boolean],
                             doneR: Ref[IO, Boolean])
-
-
-  given Order[(Int, List[((String, String), ++++)])] = Order.fromLessThan(_._1 < _._1)
 
 
   def `π-enable`(enabled: `Π-Set`[String])
@@ -146,37 +144,37 @@ package object `Π-loop`:
              .toMap
       if it.isEmpty
       then
-        **.size.flatMap(size => **.offer(size -> Nil)).map(m -> _)
+        IO.pure(m -> ())
       else
-        val nel = ∥(it)(`π-wand`._1)()
-        val nelʹ = nel.map {
-          case (key1, key2, in, delay) =>
+        ∥(it)(`π-wand`._1)().map {
+          case (key1, key2, ein, delay) =>
             val (dcko1, _) = m(key1).asInstanceOf[(Boolean, +)]._2
             val (dcko2, _) = m(key2).asInstanceOf[(Boolean, +)]._2
-            (key1, key2) -> (delay, in, (dcko1, dcko2))
-        }
-        nel.traverse {
-          case (key1, key2, _, _) =>
-            val k1 = key1.substring(36)
-            val k2 = key2.substring(36)
-            val  ^ = key1.substring(0, 36)
-            val ^^ = key2.substring(0, 36)
-            val (((d1, c1), _), _) = m(key1).asInstanceOf[(Boolean, +)]._2
-            val (((d2, c2), _), _) = m(key2).asInstanceOf[(Boolean, +)]._2
-            for
-              s1 <- d1.tryGet.map(_ eq None).flatMap { if _ then discard(k1, m)(using  ^) else IO.pure(Set.empty) }
-              s2 <- if k1 == k2
-                    then IO.pure(Set.empty)
-                    else d2.tryGet.map(_ eq None).flatMap { if _ then discard(k2, m)(using ^^) else IO.pure(Set.empty) }
-            yield
-              (s1 ++ s2 ++ when(c1 eq null)(key1) ++ when(c2 eq null)(key2))
-           -> (Nil ++ unless(c1 eq null)(key1) ++ unless(k1 == k2)(unless(c2 eq null)(key2)).flatten)
-        }.map(_.foldRight(m) {
-                case ((ks, ls), map) =>
-                  ls.map { key => key -> (false, map(key).asInstanceOf[(Boolean, +)]._2) }
-                    .foldLeft(ks.foldLeft(map)(_ - _))(_ + _)
-              }
-        ).flatMap(mʹ => **.size.flatMap(size => **.offer(size -> nelʹ)).map(mʹ -> _))
+            (key1, key2) -> (delay, ein, (dcko1, dcko2))
+        } match
+          case Nil =>
+            IO.pure(m -> ())
+          case nel =>
+            nel.traverse {
+              case ((key1, key2), (_, _, (((d1, c1), _), ((d2, c2), _)))) =>
+                val k1 = key1.substring(36)
+                val k2 = key2.substring(36)
+                val  ^ = key1.substring(0, 36)
+                val ^^ = key2.substring(0, 36)
+                for
+                  s1 <- d1.tryGet.map(_ eq None).flatMap { if _ then discard(k1, m)(using  ^) else IO.pure(Set.empty) }
+                  s2 <- if k1 == k2
+                        then IO.pure(Set.empty)
+                        else d2.tryGet.map(_ eq None).flatMap { if _ then discard(k2, m)(using ^^) else IO.pure(Set.empty) }
+                yield
+                  (s1 ++ s2 ++ when(c1 eq null)(key1) ++ when(c2 eq null)(key2))
+               -> (Nil ++ unless(c1 eq null)(key1) ++ unless(k1 == k2)(unless(c2 eq null)(key2)).flatten)
+            }.map(_.foldRight(m) {
+                    case ((ks, ls), map) =>
+                      ls.map { key => key -> (false, map(key).asInstanceOf[(Boolean, +)]._2) }
+                        .foldLeft(ks.foldLeft(map)(_ - _))(_ + _)
+                  }
+            ).flatMap(mʹ => **.offer(nel).map(mʹ -> _))
     }
 
 
@@ -204,52 +202,42 @@ package object `Π-loop`:
          }
     %.modify { m => m -> exit(m) }
 
-  private def doExit(using % : %, ! : !): IO[Unit] =
+  private def doExit(using % : %): IO[Unit] =
     %.get.flatMap { m =>
-      val ks = m.keys.toList
-      val ec =
-        if ks.isEmpty
-        then
-          ExitCode.Success
-        else
-          if !sys.BooleanProp.keyExists(barsx).value
-          && ks.forall(_.charAt(36) == '!')
-          then ExitCode.Success
-          else ExitCode.Error
+      val ks = m.filterNot(_._2.isInstanceOf[Int]).keys.toList
       ks.traverse(m(_).asInstanceOf[(Boolean, +)]._2._1._1._1.complete(None)) >>
       ks.traverse(m(_).asInstanceOf[(Boolean, +)]._2._1._1._2 match { case null => IO.unit
-                                                                      case it => it.get.flatMap(_.complete(None).void) }) >>
-      !.complete(ec).void
+                                                                      case it => it.get.flatMap(_.complete(None).void) }).void
     }
 
+
   def loopʹ(parameters: `Π-Parameters`, started: Ref[IO, Long], batch: Ref[IO, Long], feedback: Feedback, `}{`: sΠ.`}{`)
-           (using % : %, ! : !, &| : &|, - : -, * : *, ** : **, ^ : ^)
+           (using % : %, &| : &|, - : -, * : *, ** : **, ^ : ^)
            (using `}{`.`][`, `}{`.stm.TSemaphore)
            (implicit `π-wand`: (`Π-Map`[String, `Π-Set`[String]], `Π-Map`[String, `Π-Set`[String]])): IO[Unit] =
     for
       _ <- batch.set(0L) >> *.acquire.guaranteeCase { case Succeeded(_) => batch.update(_ + 1) case _ => IO.unit }.replicateA_(parameters.threshold).timeoutTo(parameters.timeout.microseconds, IO.unit)
       m  =
         for
-          (_, nel) <- **.take
-          l        <-
+          nel <- **.tryTake.map(_.getOrElse(Nil))
+          stp <-
             if nel.isEmpty
             then
               (started.get product batch.get).map(_ + _).flatMap {
                 case 0L =>
-                  canExit.ifM(doExit >> IO.pure(false), IO.pure(true))
+                  canExit.ifM(doExit >> IO.pure(None), IO.pure(Some(false)))
                 case _  =>
-                  IO.pure(true)
+                  feedback.pauseRD_stopR_exitRD.get.map(_._1._2).ifM(doExit >> IO.pure(Some(true)), IO.pure(Some(false)))
               }
             else
               (feedback.pauseRD_stopR_exitRD.get.map(_._1._2) product Semaphore[IO](parameters.parallelism)).flatMap { (stop, sem) =>
                 val fun = { (f: (((String, String), ++++)) => IO[Unit]) => if parameters.parallelism == 1 then nel.traverse(f) else nel.parTraverse(f) }
-                fun { case ((key1, key2), (delay, in, (((d1, c1), (key, ord)), ((d2, c2), (keyʹ, ordʹ))))) =>
+                fun { case ((key1, key2), (delay, (eth, in), (((d1, c1), (key, ord)), ((d2, c2), (keyʹ, ordʹ))))) =>
                         val k1 = key1.substring(36)
                         val k2 = key2.substring(36)
                         if stop
                         then
                           for
-                            _ <- **.offer(-1 -> Nil)
                             _ <- d1.complete(None)
                             _ <- d2.complete(None).unlessA(k1 == k2)
                             _ <- c1.get.flatMap(_.complete(None)).unlessA(c1 eq null)
@@ -260,6 +248,7 @@ package object `Π-loop`:
                           for
                             cb <- CyclicBarrier[IO](if k1 == k2 then 2 else 3)
                             _  <- sem.acquire
+                            _  <- eth.fold(IO.unit)(_.acquire)
                             _  <- started.update(_ + 1)
                             fb <- ( for
                                       _ <- { (ord, ordʹ) match
@@ -271,6 +260,7 @@ package object `Π-loop`:
                                       _ <- cb.await
                                       _ <- enable(k1)
                                       _ <- enable(k2).unlessA(k1 == k2)
+                                      _ <- eth.fold(IO.unit)(_.release)
                                       _ <- sem.release
                                       _ <- started.update(_ - 1)
                                     yield
@@ -283,79 +273,133 @@ package object `Π-loop`:
                           yield
                             ()
                     }
-              } >> IO.pure(true)
+              } >> IO.pure(Some(false))
         yield
-          l
-      l <- ^.use(_ => (*.available >>= *.acquireN) >> peek(parameters.plugins) >> m)
-      _ <- IO.cede >> loopʹ(parameters, started, batch, feedback, `}{`).whenA(l)
+          stp
+      s <- ^.use(_ => (*.available >>= *.acquireN) >> peek(parameters.plugins) >> m)
+      _ <- s.fold(IO.never)(if _ then stopʹ(parameters)
+                            else IO.cede >> loopʹ(parameters, started, batch, feedback, `}{`))
     yield
       ()
 
-  def loop0(parameters: `Π-Parameters`, started: Ref[IO, Long], feedback: Feedback, `}{`: sΠ.`}{`)
-           (using % : %, ! : !, &| : &|, - : -, * : *, ** : **)
-           (using `}{`.`][`, `}{`.stm.TSemaphore)
-           (implicit `π-wand`: (`Π-Map`[String, `Π-Set`[String]], `Π-Map`[String, `Π-Set`[String]])): IO[Unit] =
+  private def stopʹ(parameters: `Π-Parameters`)
+                   (using % : %, * : *, ** : **, ^ : ^)
+                   (implicit `π-wand`: (`Π-Map`[String, `Π-Set`[String]], `Π-Map`[String, `Π-Set`[String]])): IO[Unit] =
     for
-      (_, nel) <- **.take
-      l        <-
-        if nel.isEmpty
-        then
-          (started.get product **.size.map(_.toLong)).map(_ + _).flatMap {
-            case 0L =>
-              **.take.map(Some(_)).timeoutTo(parameters.timeout.microseconds, IO.none).flatMap {
-                case Some((_, nel)) =>
-                  **.offer(-1 -> nel) >> IO.pure(true)
-                case _               =>
-                  canExit.ifM(doExit >> IO.pure(false), IO.pure(true))
-              }
-            case _  =>
-              IO.pure(true)
-          }
-        else
-          (feedback.pauseRD_stopR_exitRD.get.map(_._1._2) product Semaphore[IO](parameters.parallelism)).flatMap { (stop, sem) =>
-            val fun = { (f: (((String, String), ++++)) => IO[Unit]) => if parameters.parallelism == 1 then nel.traverse(f) else nel.parTraverse(f) }
-            fun { case ((key1, key2), (delay, in, (((d1, c1), (key, ord)), ((d2, c2), (keyʹ, ordʹ))))) =>
-                    val k1 = key1.substring(36)
-                    val k2 = key2.substring(36)
-                    if stop
-                    then
+      _ <- *.acquireN(parameters.threshold).timeoutTo(parameters.timeout.microseconds, IO.unit)
+      m  =
+        for
+          nel  <- **.tryTake.map(_.getOrElse(Nil))
+          _    <- nel.traverse {
+                    case ((key1, key2), (_, _, (((d1, c1), _), ((d2, c2), _)))) =>
+                      val k1 = key1.substring(36)
+                      val k2 = key2.substring(36)
                       for
-                        _ <- **.offer(-1 -> Nil)
                         _ <- d1.complete(None)
                         _ <- d2.complete(None).unlessA(k1 == k2)
                         _ <- c1.get.flatMap(_.complete(None)).unlessA(c1 eq null)
                         _ <- c2.get.flatMap(_.complete(None)).unlessA(c2 eq null).unlessA(k1 == k2)
                       yield
                         ()
-                    else
-                      for
-                        cb <- CyclicBarrier[IO](if k1 == k2 then 2 else 3)
-                        _  <- sem.acquire
-                        _  <- started.update(_ + 1)
-                        fb <- ( for
-                                  _ <- { (ord, ordʹ) match
-                                           case (dir: `π-$`, dirʹ: `π-$`) =>
-                                             `}{`.><.π(key, dir, keyʹ, dirʹ)
-                                           case (cap: `π-ζ`, capʹ: `π-ζ`) =>
-                                             `}{`.><.ζ(key, cap, keyʹ, capʹ)
-                                       }.unlessA(k1 == k2)
-                                  _ <- cb.await
-                                  _ <- enable(k1)
-                                  _ <- enable(k2).unlessA(k1 == k2)
-                                  _ <- sem.release
-                                  _ <- started.updateAndGet(_ - 1).map(_ == 0) >>= peek(parameters.plugins).whenA
-                                yield
-                                  ()
-                              ).start
-                        _  <- d1.complete(Some((delay, cb, fb, in)))
-                        _  <- d2.complete(Some((delay, cb, fb, in))).unlessA(k1 == k2)
-                        _  <- c1.get.flatMap(_.complete(Some((delay, cb, fb, in)))).unlessA(c1 eq null)
-                        _  <- c2.get.flatMap(_.complete(Some((delay, cb, fb, in)))).unlessA(c2 eq null).unlessA(k1 == k2)
-                      yield
-                        ()
-                }
-          } >> IO.pure(true)
-      _        <- IO.cede >> loop0(parameters, started, feedback, `}{`).whenA(l)
+                  }
+        yield
+          ()
+      _ <- ^.use(_ => (*.available >>= *.acquireN) >> peek(parameters.plugins) >> m)
+      _ <- IO.cede >> stopʹ(parameters)
+    yield
+      ()
+
+  def loop0(parameters: `Π-Parameters`, started: Ref[IO, Long], feedback: Feedback, `}{`: sΠ.`}{`)
+           (using % : %, &| : &|, - : -, * : *, ** : **)
+           (using `}{`.`][`, `}{`.stm.TSemaphore)
+           (implicit `π-wand`: (`Π-Map`[String, `Π-Set`[String]], `Π-Map`[String, `Π-Set`[String]])): IO[Unit] =
+    for
+      nel  <- **.take
+      opt  <- ( if nel.isEmpty
+                then
+                  (started.get product **.size.map(_.toLong)).map(_ + _).flatMap {
+                    case 0L =>
+                      **.take.map(Some(_)).timeoutTo(parameters.timeout.microseconds, IO.none)
+                    case _  =>
+                      IO.pure(Some(nel))
+                  }
+                else
+                  IO.pure(Some(nel))
+              )
+      _    <- ( if opt eq None
+                then
+                  canExit.ifM(doExit >> IO.never, IO.unit)
+                else if opt.get.isEmpty
+                then
+                  feedback.pauseRD_stopR_exitRD.get.map(_._1._2).ifM(doExit >> stop0, IO.unit)
+                else
+                  val nel = opt.get
+                  (feedback.pauseRD_stopR_exitRD.get.map(_._1._2) product Semaphore[IO](parameters.parallelism)).flatMap { (stop, sem) =>
+                    val fun = { (f: (((String, String), ++++)) => IO[Unit]) => if parameters.parallelism == 1 then nel.traverse(f) else nel.parTraverse(f) }
+                    fun { case ((key1, key2), (delay, (eth, in), (((d1, c1), (key, ord)), ((d2, c2), (keyʹ, ordʹ))))) =>
+                            val k1 = key1.substring(36)
+                            val k2 = key2.substring(36)
+                            if stop
+                            then
+                              for
+                                _ <- **.offer(Nil)
+                                _ <- d1.complete(None)
+                                _ <- d2.complete(None).unlessA(k1 == k2)
+                                _ <- c1.get.flatMap(_.complete(None)).unlessA(c1 eq null)
+                                _ <- c2.get.flatMap(_.complete(None)).unlessA(c2 eq null).unlessA(k1 == k2)
+                              yield
+                                ()
+                            else
+                              for
+                                cb <- CyclicBarrier[IO](if k1 == k2 then 2 else 3)
+                                _  <- sem.acquire
+                                _  <- eth.fold(IO.unit)(_.acquire)
+                                _  <- started.update(_ + 1)
+                                fb <- ( for
+                                          _ <- { (ord, ordʹ) match
+                                                   case (dir: `π-$`, dirʹ: `π-$`) =>
+                                                     `}{`.><.π(key, dir, keyʹ, dirʹ)
+                                                   case (cap: `π-ζ`, capʹ: `π-ζ`) =>
+                                                     `}{`.><.ζ(key, cap, keyʹ, capʹ)
+                                               }.unlessA(k1 == k2)
+                                          _ <- cb.await
+                                          _ <- enable(k1)
+                                          _ <- enable(k2).unlessA(k1 == k2)
+                                          _ <- eth.fold(IO.unit)(_.release)
+                                          _ <- sem.release
+                                          _ <- started.updateAndGet(_ - 1).map(_ == 0) >>= **.offer(Nil).whenA
+                                        yield
+                                          ()
+                                      ).start
+                                _  <- d1.complete(Some((delay, cb, fb, in)))
+                                _  <- d2.complete(Some((delay, cb, fb, in))).unlessA(k1 == k2)
+                                _  <- c1.get.flatMap(_.complete(Some((delay, cb, fb, in)))).unlessA(c1 eq null)
+                                _  <- c2.get.flatMap(_.complete(Some((delay, cb, fb, in)))).unlessA(c2 eq null).unlessA(k1 == k2)
+                              yield
+                                ()
+                        }
+                  }.void
+              )
+      _      <- IO.cede >> loop0(parameters, started, feedback, `}{`)
+    yield
+      ()
+
+  private def stop0(using ** : **): IO[Unit] =
+    for
+      nel  <- **.take
+      _    <- nel.traverse {
+                case ((key1, key2), (_, _, (((d1, c1), _), ((d2, c2), _)))) =>
+                  val k1 = key1.substring(36)
+                  val k2 = key2.substring(36)
+                  for
+                    _ <- d1.complete(None)
+                    _ <- d2.complete(None).unlessA(k1 == k2)
+                    _ <- c1.get.flatMap(_.complete(None)).unlessA(c1 eq null)
+                    _ <- c2.get.flatMap(_.complete(None)).unlessA(c2 eq null).unlessA(k1 == k2)
+                  yield
+                    ()
+              }
+      _    <- IO.cede >> stop0
     yield
       ()
 

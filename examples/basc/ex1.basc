@@ -30,7 +30,7 @@
 
                                                             ⟦ EXCLUDE = 0 ⟧{ex1}
 
-⟦ REPLICATION = (LINEAR,no) ⟧
+⟦ REPLICATION = (MODULO,no) ⟧
 
 ⟦ TRACES = console ⟧
 
@@ -75,7 +75,7 @@ Main = ν(x) "p"[ "c"[ C(x) ] | P(x) ]
 ⟦ PUSH = REPLICATION ⟧
 
 ⟦ REPLICATION = (PARALLELISM,1) ⟧
-⟦ REPLICATION = (LINEAR,yes) ⟧
+⟦ REPLICATION = (MODULO,yes) ⟧
 
 C(x) = exit x /*println("exited")*/. s2s x?{y}. enter y /*println("entered")*/.
 

@@ -40,7 +40,7 @@ package object sΠ:
   import _root_.cats.syntax.flatMap.*
 
   import _root_.cats.effect.{ Async, Deferred, Ref }
-  import _root_.cats.effect.Outcome.Succeeded
+  import _root_.cats.effect.Outcome
   import _root_.cats.effect.std.{ CyclicBarrier, Semaphore, Supervisor, UUIDGen }
 
   import _root_.fs2.Stream
@@ -61,6 +61,11 @@ package object sΠ:
   type `Π-Function1`[F[_]] = `()`[F] => String ?=> Stream[F, Unit]
 
   /**
+    * Type of ether.
+    */
+  type `{}`[F[_]] = Option[Semaphore[F]]
+
+  /**
     * Type of causal sets.
     */
   type `[]` = Set[Long]
@@ -71,19 +76,16 @@ package object sΠ:
   open case class `Π-FiberLocal`[F[_], A](get: F[A], set: A => F[Unit])
 
 
-  private val `Duration.Zero` = FiniteDuration(0, java.util.concurrent.TimeUnit.DAYS)
-
   /**
     * Supervised [[code]].
     * @param code
     */
   private def exec[F[_]: Async, T](code: => F[T]): F[T] =
     Supervisor[F](await = true)
-      .use(_.supervise(code))
-      .flatMap(_.join)
+      .use(_.supervise(code).flatMap(_.join))
       .flatMap {
-        case Succeeded(it) => it
-        case _             => Async[F].pure(null.asInstanceOf[T])
+        case Outcome.Succeeded(it) => it
+        case _                     => Async[F].pure(null.asInstanceOf[T])
       }
 
 
@@ -163,18 +165,26 @@ package object sΠ:
     */
   final class ν[F[_]: Async]:
 
-    def apply(): `()`[F] =
-      Map(
-        `π-local`.ord  -> new {},
-        `π-s2s`.ord    -> new {},
-        `π-p2c`.ord    -> new {},
-        `π-accept`.ord -> new {},
-        `π-expel`.ord  -> new {},
-        `π-merge+`.ord -> new {}
-      )
+    def apply(): F[`()`[F]] =
+      for
+        loc <- Semaphore[F](1)
+        s2s <- Semaphore[F](1)
+        p2c <- Semaphore[F](1)
+        acc <- Semaphore[F](1)
+        exp <- Semaphore[F](1)
+        mrg <- Semaphore[F](1)
+      yield
+        Map(
+          `π-local`.ord  -> Some(loc),
+          `π-s2s`.ord    -> Some(s2s),
+          `π-p2c`.ord    -> Some(p2c),
+          `π-accept`.ord -> Some(acc),
+          `π-expel`.ord  -> Some(exp),
+          `π-merge+`.ord -> Some(mrg)
+        )
 
     def map[B](f: `()`[F] => B): Stream[F, B] = flatMap(f andThen Stream.emit[F, B])
-    def flatMap[B](f: `()`[F] => Stream[F, B]): Stream[F, B] = f(this())
+    def flatMap[B](f: `()`[F] => Stream[F, B]): Stream[F, B] = Stream.eval(this()).flatMap(f)
 
 
   /**
@@ -186,45 +196,34 @@ package object sΠ:
 
       object `(+)`:
 
-        /**
-          * linear replication guard
-          */
-        def apply(rate: Rate)(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(? : Deferred[F, Boolean], - : CyclicBarrier[F], * : Option[Semaphore[F]], < : Ref[F, `[]`], > : Ref[F, `[]`], + : Semaphore[F])
-                 (using %[F], /[F], \[F])
-                 (using `Π-Map`[String, `Π-Set`[String]], String, `Π-FiberLocal`[F, `[]`]): Stream[F, Unit] =
-          apply(rate, `Duration.Zero`)(key, `)(`)(?, -, *, <, >, +)
-
-        /**
-          * linear replication guard w/ pace
-          */
-        def apply(rate: Rate, pace: FiniteDuration)(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(? : Deferred[F, Boolean], - : CyclicBarrier[F], * : Option[Semaphore[F]], < : Ref[F, `[]`], > : Ref[F, `[]`], + : Semaphore[F])
-                 (using % : %[F], / : /[F], \ : \[F])
-                 (implicit `π-elvis`: `Π-Map`[String, `Π-Set`[String]],
-                           ^ : String, `[]`: `Π-FiberLocal`[F, `[]`]): Stream[F, Unit] =
+        private def apply(rate: Rate)(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(sleep: F[Unit])(! : Boolean, ? : Deferred[F, Boolean], - : CyclicBarrier[F], + : Semaphore[F], * : Ref[F, `[]`])
+                         (using % : %[F], / : /[F], \ : \[F])
+                         (implicit `π-elvis`: `Π-Map`[String, `Π-Set`[String]],
+                                   ^ : String, `[]`: `Π-FiberLocal`[F, `[]`]): Stream[F, Unit] =
           for
-            _        <- if None eq * then Stream.eval(exclude(key))
-                        else Stream.eval(?.get).ifM(Stream.eval(-.await) >> Stream.empty, Stream.unit)
+            _        <- if ! then Stream.eval(exclude(key))
+                        else Stream.eval(?.get)
+                                   .ifM(Stream.eval(-.await) >> Stream.empty, Stream.unit)
             deferred <- Stream.eval(Deferred[F, Option[<>[F]]])
             continue <- Stream.eval(Deferred[F, Option[<>[F]]] >>= Ref[F].of)
-            _        <- if None eq * then Stream.unit
+            _        <- if ! then Stream.unit
                         else Stream.eval(deferred.complete(None))
             enabled  <- Stream.eval(deferred.tryGet.map(_ eq None) >>= Ref[F].of)
             `)(`     <- Stream.eval(`)(`.get)
             `][`     <- Stream.eval(`[]`.get)
             timestamp <- Stream.eval(Async[F].realTime.map(_.toMillis) >>= Ref[F].of)
-            _        <- Stream.eval(/.offer(^ -> key -> ((deferred -> continue, `)(` -> `π-τ`, timestamp), (τ.`new {}`, None, rate, `][`))))
+            _        <- Stream.eval(/.offer(^ -> key -> ((deferred -> continue, `)(` -> `π-τ`, timestamp), (τ.`None {}`, None, rate, `][`))))
             cb_fb_in <- Stream.eval(deferred.get)
-            _        <- if None eq * then Stream.eval(?.complete(cb_fb_in eq None) >> ?.get)
-                                                .ifM(Stream.eval(-.await) >> Stream.empty, Stream.unit)
+            _        <- if ! then Stream.eval(?.complete(cb_fb_in eq None) >> ?.get)
+                                        .ifM(Stream.eval(-.await) >> Stream.empty, Stream.unit)
                         else Stream.unit
             timeset   =  Async[F].realTime.map(_.toMillis) >>= timestamp.set
             _  <- Stream.repeatEval {
               for
-                _        <- -.await
-                _        <- *.fold(Async[F].unit)(_.acquire)
+                _        <- enabled.get >>= +.acquire.unlessA
                 _        <- enabled.get >>= timeset.unlessA
                 _        <- enabled.get >>= \{
-                  <.get.flatMap { s =>
+                  *.get.flatMap { s =>
                     %.update { m =>
                       val it = m(^ + key).asInstanceOf[(Boolean, +[F])]._2
                       if s eq null
@@ -241,30 +240,46 @@ package object sΠ:
                 it       <- if cb_fb_in eq None then +.release >> -.await >> Async[F].pure(None)
                             else
                               val (cbarrier, fiber, _, s) = cb_fb_in.get
-                              (cbarrier.await >> fiber.join >> >.set(s).unlessA(s.isEmpty) >> `[]`.set(s)).as(Some(()))
+                              (cbarrier.await >> fiber.join >> *.set(s).unlessA(s.isEmpty) >> `[]`.set(s)).as(Some(()))
               yield
                 it
             }.takeWhile(_.isDefined)
-            _  <- Stream.sleep(pace)
+            _  <- Stream.eval(sleep)
             _  <- Stream.eval(+.release)
           yield
             ()
 
         /**
-          * linear replication guard w/ code
+          * modulo replication guard
           */
-        def apply[T](rate: Rate)(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(code: => F[T])(? : Deferred[F, Boolean], - : CyclicBarrier[F], * : Option[Semaphore[F]], < : Ref[F, `[]`], > : Ref[F, `[]`], + : Semaphore[F])
-                    (using %[F], /[F], \[F])
-                    (using `Π-Map`[String, `Π-Set`[String]], String, `Π-FiberLocal`[F, `[]`]): Stream[F, Unit] =
-          apply(rate)(key, `)(`)(?, -, *, <, >, +).evalTap(_ => exec(code))
+        def apply(rate: Rate)(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(! : Boolean, ? : Deferred[F, Boolean], - : CyclicBarrier[F], + : Semaphore[F], * : Ref[F, `[]`])
+                 (using %[F], /[F], \[F])
+                 (using `Π-Map`[String, `Π-Set`[String]], String, `Π-FiberLocal`[F, `[]`]): Stream[F, Unit] =
+          this(rate)(key, `)(`)(Async[F].unit)(!, ?, -, +, *)
 
         /**
-          * linear replication guard w/ pace w/ code
+          * modulo replication guard w/ pace
           */
-        def apply[T](rate: Rate, pace: FiniteDuration)(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(code: => F[T])(? : Deferred[F, Boolean], - : CyclicBarrier[F], * : Option[Semaphore[F]], < : Ref[F, `[]`], > : Ref[F, `[]`], + : Semaphore[F])
+        def apply(rate: Rate, pace: FiniteDuration)(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(! : Boolean, ? : Deferred[F, Boolean], - : CyclicBarrier[F], + : Semaphore[F], * : Ref[F, `[]`])
+                 (using %[F], /[F], \[F])
+                 (using `Π-Map`[String, `Π-Set`[String]], String, `Π-FiberLocal`[F, `[]`]): Stream[F, Unit] =
+          this(rate)(key, `)(`)(Async[F].sleep(pace))(!, ?, -, +, *)
+
+        /**
+          * modulo replication guard w/ code
+          */
+        def apply[T](rate: Rate)(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(code: => F[T])(! : Boolean, ? : Deferred[F, Boolean], - : CyclicBarrier[F], + : Semaphore[F], * : Ref[F, `[]`])
                     (using %[F], /[F], \[F])
                     (using `Π-Map`[String, `Π-Set`[String]], String, `Π-FiberLocal`[F, `[]`]): Stream[F, Unit] =
-          apply(rate, pace)(key, `)(`)(?, -, *, <, >, +).evalTap(_ => exec(code))
+          this(rate)(key, `)(`)(exec(code).void)(!, ?, -, +, *)
+
+        /**
+          * modulo replication guard w/ pace w/ code
+          */
+        def apply[T](rate: Rate, pace: FiniteDuration)(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(code: => F[T])(! : Boolean, ? : Deferred[F, Boolean], - : CyclicBarrier[F], + : Semaphore[F], * : Ref[F, `[]`])
+                    (using %[F], /[F], \[F])
+                    (using `Π-Map`[String, `Π-Set`[String]], String, `Π-FiberLocal`[F, `[]`]): Stream[F, Unit] =
+          this(rate)(key, `)(`)(exec(code) >> Async[F].sleep(pace))(!, ?, -, +, *)
 
       /**
         * replication guard
@@ -281,16 +296,16 @@ package object sΠ:
           `)(`     <- Stream.eval(`)(`.get)
           `][`     <- Stream.eval(`[]`.get)
           timestamp <- Stream.eval(Async[F].realTime.map(_.toMillis) >>= Ref[F].of)
-          _        <- Stream.eval(/.offer(^ -> key -> ((deferred -> continue, `)(` -> `π-τ`, timestamp), (τ.`new {}`, None, rate, `][`))))
+          _        <- Stream.eval(/.offer(^ -> key -> ((deferred -> continue, `)(` -> `π-τ`, timestamp), (τ.`None {}`, None, rate, `][`))))
           cb_fb_in <- Stream.eval(deferred.get)
           if cb_fb_in ne None
           timeset   =  Async[F].realTime.map(_.toMillis) >>= timestamp.set
-          <> <- Stream.eval(Ref[F].of(null: `[]`))
+          *  <- Stream.eval(Ref[F].of(null: `[]`))
           _  <- Stream.repeatEval {
             for
               _        <- enabled.get >>= timeset.unlessA
               _        <- enabled.get >>= \{
-                <>.get.flatMap { s =>
+                *.get.flatMap { s =>
                   %.update { m =>
                     val it = m(^ + key).asInstanceOf[(Boolean, +[F])]._2
                     if s eq null
@@ -307,7 +322,7 @@ package object sΠ:
               it       <- if cb_fb_in eq None then Async[F].pure(None)
                           else
                             val (cbarrier, fiber, _, s) = cb_fb_in.get
-                            (cbarrier.await >> fiber.join >> <>.set(s).unlessA(s.isEmpty) >> `[]`.set(s)).as(Some(()))
+                            (cbarrier.await >> fiber.join >> *.set(s).unlessA(s.isEmpty) >> `[]`.set(s)).as(Some(()))
             yield
               it
           }.takeWhile(_.isDefined)
@@ -320,7 +335,7 @@ package object sΠ:
       def apply(rate: Rate, pace: FiniteDuration)(key: String, `)(`: `Π-FiberLocal`[F, `)(`])
                (using %[F], /[F], \[F])
                (using `Π-Map`[String, `Π-Set`[String]], String, `Π-FiberLocal`[F, `[]`]): Stream[F, Unit] =
-        apply(rate)(key, `)(`).spaced(pace)
+        apply(rate)(key, `)(`) <* Stream.sleep(pace)
 
       /**
         * replication guard w/ code
@@ -336,7 +351,7 @@ package object sΠ:
       def apply[T](rate: Rate, pace: FiniteDuration)(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(code: => F[T])
                   (using %[F], /[F], \[F])
                   (using `Π-Map`[String, `Π-Set`[String]], String, `Π-FiberLocal`[F, `[]`]): Stream[F, Unit] =
-        apply(rate, pace)(key, `)(`).evalTap(_ => exec(code))
+        apply[T](rate)(key, `)(`)(code) <* Stream.sleep(pace)
 
     /**
       * prefix
@@ -351,7 +366,7 @@ package object sΠ:
         `)(`     <- Stream.eval(`)(`.get)
         `][`     <- Stream.eval(`[]`.get)
         timestamp <- Stream.eval(Async[F].realTime.map(_.toMillis) >>= Ref[F].of)
-        _        <- Stream.eval(/.offer(^ -> key -> ((deferred -> null, `)(` -> `π-τ`, timestamp), (τ.`new {}`, None, rate, `][`))))
+        _        <- Stream.eval(/.offer(^ -> key -> ((deferred -> null, `)(` -> `π-τ`, timestamp), (τ.`None {}`, None, rate, `][`))))
         cb_fb_in <- Stream.eval(deferred.get)
         if cb_fb_in ne None
         (cbarrier, fiber, _, s) = cb_fb_in.get
@@ -381,12 +396,12 @@ package object sΠ:
     def apply[T](rate: Rate, pace: FiniteDuration)(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(code: => F[T])
                 (using %[F], /[F])
                 (using `Π-Map`[String, `Π-Set`[String]], String, `Π-FiberLocal`[F, `[]`]): Stream[F, Unit] =
-      apply(rate, pace)(key, `)(`).evalTap(_ => exec(code))
+      apply[T](rate)(key, `)(`)(code) <* Stream.sleep(pace)
 
 
   object τ:
 
-    private val `new {}` = new {}
+    private def `None {}`[F[_]]: `{}`[F] = None
 
 
   /**
@@ -394,7 +409,7 @@ package object sΠ:
     */
   implicit final class `()`[F[_]: Async](private val name: Any) { self =>
 
-    private def map = `()`[Map[Int, {}]]
+    private def map = `()`[Map[Int, `{}`[F]]]
 
     def ====(that: `()`[F]) =
       try
@@ -414,26 +429,19 @@ package object sΠ:
           object `(ν)`:
 
             /**
-              * linear replication bound output guard
+              * bound output
               */
-            def apply(rate: Rate)(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(dir: `π-$`)(? : Deferred[F, Boolean], - : CyclicBarrier[F], * : Option[Semaphore[F]], < : Ref[F, `[]`], > : Ref[F, `[]`], + : Semaphore[F])
-                     (using %[F], /[F], \[F])
-                     (using `Π-Map`[String, `Π-Set`[String]], String, `Π-FiberLocal`[F, `[]`]): Stream[F, `()`[F]] =
-              apply(rate, `Duration.Zero`)(key, `)(`)(dir)(?, -, *, <, >, +)
-
-            /**
-              * linear replication bound output guard w/ pace
-              */
-            def apply(rate: Rate, pace: FiniteDuration)(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(dir: `π-$`)(? : Deferred[F, Boolean], - : CyclicBarrier[F], * : Option[Semaphore[F]], < : Ref[F, `[]`], > : Ref[F, `[]`], + : Semaphore[F])
-                     (using % : %[F], / : /[F], \ : \[F])
-                     (implicit `π-elvis`: `Π-Map`[String, `Π-Set`[String]],
-                               ^ : String, `[]`: `Π-FiberLocal`[F, `[]`]): Stream[F, `()`[F]] =
+            private def output(rate: Rate)(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(dir: `π-$`)(sleep: F[Unit])(! : Boolean, ? : Deferred[F, Boolean], - : CyclicBarrier[F], + : Semaphore[F], * : Ref[F, `[]`])
+                              (using % : %[F], / : /[F], \ : \[F])
+                              (implicit `π-elvis`: `Π-Map`[String, `Π-Set`[String]],
+                                        ^ : String, `[]`: `Π-FiberLocal`[F, `[]`]): Stream[F, `()`[F]] =
               for
-                _        <- if None eq * then Stream.eval(exclude(key))
-                            else Stream.eval(?.get).ifM(Stream.eval(-.await) >> Stream.empty, Stream.unit)
+                _        <- if ! then Stream.eval(exclude(key))
+                            else Stream.eval(?.get)
+                                       .ifM(Stream.eval(-.await) >> Stream.empty, Stream.unit)
                 deferred <- Stream.eval(Deferred[F, Option[<>[F]]])
                 continue <- Stream.eval(Deferred[F, Option[<>[F]]] >>= Ref[F].of)
-                _        <- if None eq * then Stream.unit
+                _        <- if ! then Stream.unit
                             else Stream.eval(deferred.complete(None))
                 enabled  <- Stream.eval(deferred.tryGet.map(_ eq None) >>= Ref[F].of)
                 `)(`     <- Stream.eval(`)(`.get)
@@ -441,17 +449,16 @@ package object sΠ:
                 timestamp <- Stream.eval(Async[F].realTime.map(_.toMillis) >>= Ref[F].of)
                 _        <- Stream.eval(/.offer(^ -> key -> ((deferred -> continue, `)(` -> dir, timestamp), (map(dir.ord), Some(Left(())), rate, `][`))))
                 cb_fb_in <- Stream.eval(deferred.get)
-                _        <- if None eq * then Stream.eval(?.complete(cb_fb_in eq None) >> ?.get)
-                                                    .ifM(Stream.eval(-.await) >> Stream.empty, Stream.unit)
+                _        <- if ! then Stream.eval(?.complete(cb_fb_in eq None) >> ?.get)
+                                            .ifM(Stream.eval(-.await) >> Stream.empty, Stream.unit)
                             else Stream.unit
                 timeset   =  Async[F].realTime.map(_.toMillis) >>= timestamp.set
                 it <- Stream.repeatEval {
                   for
-                    _        <- -.await
-                    _        <- *.fold(Async[F].unit)(_.acquire)
+                    _        <- enabled.get >>= +.acquire.unlessA
                     _        <- enabled.get >>= timeset.unlessA
                     _        <- enabled.get >>= \{
-                      <.get.flatMap { s =>
+                      *.get.flatMap { s =>
                         %.update { m =>
                           val it = m(^ + key).asInstanceOf[(Boolean, +[F])]._2
                           if s eq null
@@ -465,56 +472,66 @@ package object sΠ:
                     cb_fb_in <- continue.get.flatMap(_.get)
                     _        <- Deferred[F, Option[<>[F]]] >>= continue.set
                     _        <- enabled.set(false)
-                    it        = sΠ.ν[F]()()
+                    it       <- sΠ.ν[F]()()
                     it       <- if cb_fb_in eq None then +.release >> -.await >> Async[F].pure(None)
                                 else
                                   val (cbarrier, fiber, input, s) = cb_fb_in.get
-                                  (input.set(it) >> cbarrier.await >> fiber.join >> >.set(s).unlessA(s.isEmpty) >> `[]`.set(s)).as(Some(it))
+                                  (input.set(it) >> cbarrier.await >> fiber.join >> *.set(s).unlessA(s.isEmpty) >> `[]`.set(s)).as(Some(it))
                   yield
                     it
                 }.takeWhile(_.isDefined).map(_.get)
-                _  <- Stream.sleep(pace)
+                _  <- Stream.eval(sleep)
                 _  <- Stream.eval(+.release)
               yield
                 it
 
-            /**
-              * linear replication bound output guard w/ code
-              */
-            def apply[T](rate: Rate)(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(code: F[T])(dir: `π-$`)(? : Deferred[F, Boolean], - : CyclicBarrier[F], * : Option[Semaphore[F]], < : Ref[F, `[]`], > : Ref[F, `[]`], + : Semaphore[F])
-                        (using %[F], /[F], \[F])
-                        (using `Π-Map`[String, `Π-Set`[String]], String, `Π-FiberLocal`[F, `[]`]): Stream[F, `()`[F]] =
-              apply(rate)(key, `)(`)(dir)(?, -, *, <, >, +).evalTap(_ => exec(code))
 
             /**
-              * linear replication bound output guard w/ pace w/ code
+              * modulo replication bound output guard
               */
-            def apply[T](rate: Rate, pace: FiniteDuration)(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(dir: `π-$`)(code: => F[T])(? : Deferred[F, Boolean], - : CyclicBarrier[F], * : Option[Semaphore[F]], < : Ref[F, `[]`], > : Ref[F, `[]`], + : Semaphore[F])
+            def apply(rate: Rate)(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(dir: `π-$`)(! : Boolean, ? : Deferred[F, Boolean], - : CyclicBarrier[F], + : Semaphore[F], * : Ref[F, `[]`])
+                     (using %[F], /[F], \[F])
+                     (using `Π-Map`[String, `Π-Set`[String]], String, `Π-FiberLocal`[F, `[]`]): Stream[F, `()`[F]] =
+              output(rate)(key, `)(`)(dir)(Async[F].unit)(!, ?, -, +, *)
+
+            /**
+              * modulo replication bound output guard w/ pace
+              */
+            def apply(rate: Rate, pace: FiniteDuration)(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(dir: `π-$`)(! : Boolean, ? : Deferred[F, Boolean], - : CyclicBarrier[F], + : Semaphore[F], * : Ref[F, `[]`])
+                     (using %[F], /[F], \[F])
+                     (using `Π-Map`[String, `Π-Set`[String]], String, `Π-FiberLocal`[F, `[]`]): Stream[F, `()`[F]] =
+              output(rate)(key, `)(`)(dir)(Async[F].sleep(pace))(!, ?, -, +, *)
+
+            /**
+              * modulo replication bound output guard w/ code
+              */
+            def apply[T](rate: Rate)(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(code: F[T])(dir: `π-$`)(! : Boolean, ? : Deferred[F, Boolean], - : CyclicBarrier[F], + : Semaphore[F], * : Ref[F, `[]`])
                         (using %[F], /[F], \[F])
                         (using `Π-Map`[String, `Π-Set`[String]], String, `Π-FiberLocal`[F, `[]`]): Stream[F, `()`[F]] =
-              apply(rate, pace)(key, `)(`)(dir)(?, -, *, <, >, +).evalTap(_ => exec(code))
+              output(rate)(key, `)(`)(dir)(exec(code).void)(!, ?, -, +, *)
+
+            /**
+              * modulo replication bound output guard w/ pace w/ code
+              */
+            def apply[T](rate: Rate, pace: FiniteDuration)(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(dir: `π-$`)(code: => F[T])(! : Boolean, ? : Deferred[F, Boolean], - : CyclicBarrier[F], + : Semaphore[F], * : Ref[F, `[]`])
+                        (using %[F], /[F], \[F])
+                        (using `Π-Map`[String, `Π-Set`[String]], String, `Π-FiberLocal`[F, `[]`]): Stream[F, `()`[F]] =
+              output(rate)(key, `)(`)(dir)(exec(code) >> Async[F].sleep(pace))(!, ?, -, +, *)
 
           /**
-            * linear constant replication output guard
+            * constant output
             */
-          def apply(rate: Rate, value: `()`[F])(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(dir: `π-$`)(? : Deferred[F, Boolean], - : CyclicBarrier[F], * : Option[Semaphore[F]], < : Ref[F, `[]`], > : Ref[F, `[]`], + : Semaphore[F])
-                   (using %[F], /[F], \[F])
-                   (using `Π-Map`[String, `Π-Set`[String]], String, `Π-FiberLocal`[F, `[]`]): Stream[F, Unit] =
-            apply(rate, `Duration.Zero`, value)(key, `)(`)(dir)(?, -, *, <, >, +)
-
-          /**
-            * linear constant replication output guard w/ pace
-            */
-          def apply(rate: Rate, pace: FiniteDuration, value: `()`[F])(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(dir: `π-$`)(? : Deferred[F, Boolean], - : CyclicBarrier[F], * : Option[Semaphore[F]], < : Ref[F, `[]`], > : Ref[F, `[]`], + : Semaphore[F])
-                   (using % : %[F], / : /[F], \ : \[F])
-                   (implicit `π-elvis`: `Π-Map`[String, `Π-Set`[String]],
-                             ^ : String, `[]`: `Π-FiberLocal`[F, `[]`]): Stream[F, Unit] =
+          private def output(rate: Rate, value: `()`[F])(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(dir: `π-$`)(sleep: F[Unit])(! : Boolean, ? : Deferred[F, Boolean], - : CyclicBarrier[F], + : Semaphore[F], * : Ref[F, `[]`])
+                            (using % : %[F], / : /[F], \ : \[F])
+                            (implicit `π-elvis`: `Π-Map`[String, `Π-Set`[String]],
+                                      ^ : String, `[]`: `Π-FiberLocal`[F, `[]`]): Stream[F, Unit] =
             for
-              _        <- if None eq * then Stream.eval(exclude(key))
-                          else Stream.eval(?.get).ifM(Stream.eval(-.await) >> Stream.empty, Stream.unit)
+              _        <- if ! then Stream.eval(exclude(key))
+                          else Stream.eval(?.get)
+                                     .ifM(Stream.eval(-.await) >> Stream.empty, Stream.unit)
               deferred <- Stream.eval(Deferred[F, Option[<>[F]]])
               continue <- Stream.eval(Deferred[F, Option[<>[F]]] >>= Ref[F].of)
-              _        <- if None eq * then Stream.unit
+              _        <- if ! then Stream.unit
                           else Stream.eval(deferred.complete(None))
               enabled  <- Stream.eval(deferred.tryGet.map(_ eq None) >>= Ref[F].of)
               `)(`     <- Stream.eval(`)(`.get)
@@ -522,17 +539,16 @@ package object sΠ:
               timestamp <- Stream.eval(Async[F].realTime.map(_.toMillis) >>= Ref[F].of)
               _        <- Stream.eval(/.offer(^ -> key -> ((deferred -> continue, `)(` -> dir, timestamp), (map(dir.ord), Some(Left(())), rate, `][`))))
               cb_fb_in <- Stream.eval(deferred.get)
-              _        <- if None eq * then Stream.eval(?.complete(cb_fb_in eq None) >> ?.get)
-                                                  .ifM(Stream.eval(-.await) >> Stream.empty, Stream.unit)
+              _        <- if ! then Stream.eval(?.complete(cb_fb_in eq None) >> ?.get)
+                                          .ifM(Stream.eval(-.await) >> Stream.empty, Stream.unit)
                           else Stream.unit
               timeset   =  Async[F].realTime.map(_.toMillis) >>= timestamp.set
               _  <- Stream.repeatEval {
                 for
-                  _        <- -.await
-                  _        <- *.fold(Async[F].unit)(_.acquire)
+                  _        <- enabled.get >>= +.acquire.unlessA
                   _        <- enabled.get >>= timeset.unlessA
                   _        <- enabled.get >>= \{
-                    <.get.flatMap { s =>
+                    *.get.flatMap { s =>
                       %.update { m =>
                         val it = m(^ + key).asInstanceOf[(Boolean, +[F])]._2
                         if s eq null
@@ -549,190 +565,219 @@ package object sΠ:
                   it       <- if cb_fb_in eq None then +.release >> -.await >> Async[F].pure(None)
                               else
                                 val (cbarrier, fiber, input, s) = cb_fb_in.get
-                                (input.set(value) >> cbarrier.await >> fiber.join >> >.set(s).unlessA(s.isEmpty) >> `[]`.set(s)).as(Some(()))
+                                (input.set(value) >> cbarrier.await >> fiber.join >> *.set(s).unlessA(s.isEmpty) >> `[]`.set(s)).as(Some(()))
                 yield
                   it
               }.takeWhile(_.isDefined)
-              _  <- Stream.sleep(pace)
+              _  <- Stream.eval(sleep)
               _  <- Stream.eval(+.release)
             yield
               ()
 
           /**
-            * linear constant replication output guard w/ code
+            * modulo constant replication output guard
             */
-          def apply[T](rate: Rate, value: `()`[F])(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(dir: `π-$`)(code: => F[T])(? : Deferred[F, Boolean], - : CyclicBarrier[F], * : Option[Semaphore[F]], < : Ref[F, `[]`], > : Ref[F, `[]`], + : Semaphore[F])
-                      (using %[F], /[F], \[F])
-                      (using `Π-Map`[String, `Π-Set`[String]], String, `Π-FiberLocal`[F, `[]`]): Stream[F, Unit] =
-            apply(rate, value)(key, `)(`)(dir)(?, -, *, <, >, +).evalTap(_ => exec(code))
+          def apply(rate: Rate, value: `()`[F])(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(dir: `π-$`)(! : Boolean, ? : Deferred[F, Boolean], - : CyclicBarrier[F], + : Semaphore[F], * : Ref[F, `[]`])
+                   (using %[F], /[F], \[F])
+                   (using `Π-Map`[String, `Π-Set`[String]], String, `Π-FiberLocal`[F, `[]`]): Stream[F, Unit] =
+            output(rate, value)(key, `)(`)(dir)(Async[F].unit)(!, ?, -, +, *)
 
           /**
-            * linear constant replication output guard w/ pace w/ code
+            * modulo constant replication output guard w/ pace
             */
-          def apply[T](rate: Rate, pace: FiniteDuration, value: `()`[F])(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(dir: `π-$`)(code: => F[T])(? : Deferred[F, Boolean], - : CyclicBarrier[F], * : Option[Semaphore[F]], < : Ref[F, `[]`], > : Ref[F, `[]`], + : Semaphore[F])
+          def apply(rate: Rate, pace: FiniteDuration, value: `()`[F])(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(dir: `π-$`)(! : Boolean, ? : Deferred[F, Boolean], - : CyclicBarrier[F], + : Semaphore[F], * : Ref[F, `[]`])
+                   (using %[F], /[F], \[F])
+                   (using `Π-Map`[String, `Π-Set`[String]], String, `Π-FiberLocal`[F, `[]`]): Stream[F, Unit] =
+            output(rate, value)(key, `)(`)(dir)(Async[F].sleep(pace))(!, ?, -, +, *)
+
+          /**
+            * modulo constant replication output guard w/ code
+            */
+          def apply[T](rate: Rate, value: `()`[F])(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(dir: `π-$`)(code: => F[T])(! : Boolean, ? : Deferred[F, Boolean], - : CyclicBarrier[F], + : Semaphore[F], * : Ref[F, `[]`])
                       (using %[F], /[F], \[F])
                       (using `Π-Map`[String, `Π-Set`[String]], String, `Π-FiberLocal`[F, `[]`]): Stream[F, Unit] =
-            apply(rate, pace, value)(key, `)(`)(dir)(?, -, *, <, >, +).evalTap(_ => exec(code))
+            output(rate, value)(key, `)(`)(dir)(exec(code).void)(!, ?, -, +, *)
+
+          /**
+            * modulo constant replication output guard w/ pace w/ code
+            */
+          def apply[T](rate: Rate, pace: FiniteDuration, value: `()`[F])(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(dir: `π-$`)(code: => F[T])(! : Boolean, ? : Deferred[F, Boolean], - : CyclicBarrier[F], + : Semaphore[F], * : Ref[F, `[]`])
+                      (using %[F], /[F], \[F])
+                      (using `Π-Map`[String, `Π-Set`[String]], String, `Π-FiberLocal`[F, `[]`]): Stream[F, Unit] =
+            output(rate, value)(key, `)(`)(dir)(exec(code) >> Async[F].sleep(pace))(!, ?, -, +, *)
 
           object `(*)`:
 
             /**
-              * linear variable replication output guard
+              * modulo variable replication output guard
               */
-            def apply[S: ClassTag](_1: 1)(rate: Rate, value: => S)(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(dir: `π-$`)(? : Deferred[F, Boolean], - : CyclicBarrier[F], * : Option[Semaphore[F]], < : Ref[F, `[]`], > : Ref[F, `[]`], + : Semaphore[F])
+            def apply[S: ClassTag](_1: 1)(rate: Rate, value: => S)(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(dir: `π-$`)(! : Boolean, ? : Deferred[F, Boolean], - : CyclicBarrier[F], + : Semaphore[F], * : Ref[F, `[]`])
                                          (using DummyImplicit)
                                          (using %[F], /[F], \[F])
                                          (using `Π-Map`[String, `Π-Set`[String]], String, `Π-FiberLocal`[F, `[]`]): Stream[F, Unit] =
               if classTag[S].runtimeClass eq self.getClass
               then
-                self.π.`(!)`.`(+)`(rate, value.asInstanceOf[`()`[F]])(key, `)(`)(dir)(?, -, *, <, >, +)
+                self.π.`(!)`.`(+)`(rate, value.asInstanceOf[`()`[F]])(key, `)(`)(dir)(!, ?, -, +, *)
               else
-                apply[S](1)(rate, Async[F].delay(value))(key, `)(`)(dir)(?, -, *, <, >, +)
+                apply[S](1)(rate, Async[F].delay(value))(key, `)(`)(dir)(!, ?, -, +, *)
 
             /**
-              * linear variable replication output guard w/ pace
+              * modulo variable replication output guard w/ pace
               */
-            def apply[S: ClassTag](_2: 2)(rate: Rate, pace: FiniteDuration, value: => S)(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(dir: `π-$`)(? : Deferred[F, Boolean], - : CyclicBarrier[F], * : Option[Semaphore[F]], < : Ref[F, `[]`], > : Ref[F, `[]`], + : Semaphore[F])
+            def apply[S: ClassTag](_2: 2)(rate: Rate, pace: FiniteDuration, value: => S)(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(dir: `π-$`)(! : Boolean, ? : Deferred[F, Boolean], - : CyclicBarrier[F], + : Semaphore[F], * : Ref[F, `[]`])
                                          (using DummyImplicit)
                                          (using %[F], /[F], \[F])
                                          (using `Π-Map`[String, `Π-Set`[String]], String, `Π-FiberLocal`[F, `[]`]): Stream[F, Unit] =
               if classTag[S].runtimeClass eq self.getClass
               then
-                self.π.`(!)`.`(+)`(rate, pace, value.asInstanceOf[`()`[F]])(key, `)(`)(dir)(?, -, *, <, >, +)
+                self.π.`(!)`.`(+)`(rate, pace, value.asInstanceOf[`()`[F]])(key, `)(`)(dir)(!, ?, -, +, *)
               else
-                apply[S](2)(rate, pace, Async[F].delay(value))(key, `)(`)(dir)(?, -, *, <, >, +)
+                apply[S](2)(rate, pace, Async[F].delay(value))(key, `)(`)(dir)(!, ?, -, +, *)
 
             /**
-              * linear variable replication output guard w/ code
+              * modulo variable replication output guard w/ code
               */
-            def apply[S: ClassTag, T](_3: 3)(rate: Rate, value: => S)(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(dir: `π-$`)(code: => F[T])(? : Deferred[F, Boolean], - : CyclicBarrier[F], * : Option[Semaphore[F]], < : Ref[F, `[]`], > : Ref[F, `[]`], + : Semaphore[F])
+            def apply[S: ClassTag, T](_3: 3)(rate: Rate, value: => S)(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(dir: `π-$`)(code: => F[T])(! : Boolean, ? : Deferred[F, Boolean], - : CyclicBarrier[F], + : Semaphore[F], * : Ref[F, `[]`])
                                             (using DummyImplicit)
                                             (using %[F], /[F], \[F])
                                             (using `Π-Map`[String, `Π-Set`[String]], String, `Π-FiberLocal`[F, `[]`]): Stream[F, Unit] =
               if classTag[S].runtimeClass eq self.getClass
               then
-                self.π.`(!)`.`(+)`(rate, value.asInstanceOf[`()`[F]])(key, `)(`)(dir)(code)(?, -, *, <, >, +)
+                self.π.`(!)`.`(+)`(rate, value.asInstanceOf[`()`[F]])(key, `)(`)(dir)(code)(!, ?, -, +, *)
               else
-                apply[S, T](3)(rate, Async[F].delay(value))(key, `)(`)(dir)(code)(?, -, *, <, >, +)
+                apply[S, T](3)(rate, Async[F].delay(value))(key, `)(`)(dir)(code)(!, ?, -, +, *)
 
             /**
-              * linear variable replication output guard w/ pace w/ code
+              * modulo variable replication output guard w/ pace w/ code
               */
-            def apply[S: ClassTag, T](_4: 4)(rate: Rate, pace: FiniteDuration, value: => S)(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(dir: `π-$`)(code: => F[T])(? : Deferred[F, Boolean], - : CyclicBarrier[F], * : Option[Semaphore[F]], < : Ref[F, `[]`], > : Ref[F, `[]`], + : Semaphore[F])
+            def apply[S: ClassTag, T](_4: 4)(rate: Rate, pace: FiniteDuration, value: => S)(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(dir: `π-$`)(code: => F[T])(! : Boolean, ? : Deferred[F, Boolean], - : CyclicBarrier[F], + : Semaphore[F], * : Ref[F, `[]`])
                                             (using DummyImplicit)
                                             (using %[F], /[F], \[F])
                                             (using `Π-Map`[String, `Π-Set`[String]], String, `Π-FiberLocal`[F, `[]`]): Stream[F, Unit] =
               if classTag[S].runtimeClass eq self.getClass
               then
-                self.π.`(!)`.`(+)`(rate, pace, value.asInstanceOf[`()`[F]])(key, `)(`)(dir)(code)(?, -, *, <, >, +)
+                self.π.`(!)`.`(+)`(rate, pace, value.asInstanceOf[`()`[F]])(key, `)(`)(dir)(code)(!, ?, -, +, *)
               else
-                apply[S, T](4)(rate, pace, Async[F].delay(value))(key, `)(`)(dir)(code)(?, -, *, <, >, +)
+                apply[S, T](4)(rate, pace, Async[F].delay(value))(key, `)(`)(dir)(code)(!, ?, -, +, *)
 
             /**
-              * linear variable replication output guard
+              * variable output
               */
-            def apply[S: ClassTag](_1: 1)(rate: Rate, value: => F[S])(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(dir: `π-$`)(? : Deferred[F, Boolean], - : CyclicBarrier[F], * : Option[Semaphore[F]], < : Ref[F, `[]`], > : Ref[F, `[]`], + : Semaphore[F])
+            private def output[S](rate: Rate, value: => F[S])(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(dir: `π-$`)(sleep: F[Unit])(! : Boolean, ? : Deferred[F, Boolean], - : CyclicBarrier[F], + : Semaphore[F], * : Ref[F, `[]`])
+                                 (using % : %[F], / : /[F], \ : \[F])
+                                 (implicit `π-elvis`: `Π-Map`[String, `Π-Set`[String]],
+                                                      ^ : String, `[]`: `Π-FiberLocal`[F, `[]`]): Stream[F, Unit] =
+              for
+                _        <- if ! then Stream.eval(exclude(key))
+                            else Stream.eval(?.get).ifM(Stream.eval(-.await) >> Stream.empty, Stream.unit)
+                deferred <- Stream.eval(Deferred[F, Option[<>[F]]])
+                continue <- Stream.eval(Deferred[F, Option[<>[F]]] >>= Ref[F].of)
+                _        <- if ! then Stream.unit
+                            else Stream.eval(deferred.complete(None))
+                enabled  <- Stream.eval(deferred.tryGet.map(_ eq None) >>= Ref[F].of)
+                `)(`     <- Stream.eval(`)(`.get)
+                `][`     <- Stream.eval(`[]`.get)
+                timestamp <- Stream.eval(Async[F].realTime.map(_.toMillis) >>= Ref[F].of)
+                _        <- Stream.eval(/.offer(^ -> key -> ((deferred -> continue, `)(` -> dir, timestamp), (map(dir.ord), Some(Left(())), rate, `][`))))
+                cb_fb_in <- Stream.eval(deferred.get)
+                _        <- if ! then Stream.eval(?.complete(cb_fb_in eq None) >> ?.get)
+                                                    .ifM(Stream.eval(-.await) >> Stream.empty, Stream.unit)
+                            else Stream.unit
+                timeset   =  Async[F].realTime.map(_.toMillis) >>= timestamp.set
+                _  <- Stream.repeatEval {
+                  for
+                    _        <- enabled.get >>= +.acquire.unlessA
+                    _        <- enabled.get >>= timeset.unlessA
+                    _        <- enabled.get >>= \{
+                      *.get.flatMap { s =>
+                        %.update { m =>
+                          val it = m(^ + key).asInstanceOf[(Boolean, +[F])]._2
+                          if s eq null
+                          then
+                            m + (^ + key -> (true, it))
+                          else
+                            m + (^ + key -> (true, it.copy(_2 = it._2.copy(_4 = s))))
+                        }
+                      }
+                    }.unlessA
+                    cb_fb_in <- continue.get.flatMap(_.get)
+                    _        <- Deferred[F, Option[<>[F]]] >>= continue.set
+                    _        <- enabled.set(false)
+                    it       <- if cb_fb_in eq None then +.release >> -.await >> Async[F].pure(None)
+                                else
+                                  val (cbarrier, fiber, input, s) = cb_fb_in.get
+                                  value.map(new `()`[F](_)).flatMap(input.set(_) >> cbarrier.await >> fiber.join >> *.set(s).unlessA(s.isEmpty) >> `[]`.set(s)).as(Some(()))
+                  yield
+                    it
+                }.takeWhile(_.isDefined)
+                _  <- Stream.eval(sleep)
+                _  <- Stream.eval(+.release)
+              yield
+                ()
+
+            /**
+              * modulo variable replication output guard
+              */
+            def apply[S: ClassTag](_1: 1)(rate: Rate, value: => F[S])(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(dir: `π-$`)(! : Boolean, ? : Deferred[F, Boolean], - : CyclicBarrier[F], + : Semaphore[F], * : Ref[F, `[]`])
                                          (using %[F], /[F], \[F])
                                          (using `Π-Map`[String, `Π-Set`[String]], String, `Π-FiberLocal`[F, `[]`]): Stream[F, Unit] =
-              apply[S](2)(rate, `Duration.Zero`, value)(key, `)(`)(dir)(?, -, *, <, >, +)
+              if classTag[S].runtimeClass eq self.getClass
+              then
+                Stream.eval(Async[F].defer(value.asInstanceOf[F[`()`[F]]])).flatMap(self.π.`(!)`.`(+)`(rate, _)(key, `)(`)(dir)(!, ?, -, +, *))
+              else
+                output[S](rate, value)(key, `)(`)(dir)(Async[F].unit)(!, ?, -, +, *)
 
             /**
-              * linear variable replication output guard w/ pace
+              * modulo variable replication output guard w/ pace
               */
-            def apply[S: ClassTag](_2: 2)(rate: Rate, pace: FiniteDuration, value: => F[S])(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(dir: `π-$`)(? : Deferred[F, Boolean], - : CyclicBarrier[F], * : Option[Semaphore[F]], < : Ref[F, `[]`], > : Ref[F, `[]`], + : Semaphore[F])
+            def apply[S: ClassTag](_2: 2)(rate: Rate, pace: FiniteDuration, value: => F[S])(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(dir: `π-$`)(! : Boolean, ? : Deferred[F, Boolean], - : CyclicBarrier[F], + : Semaphore[F], * : Ref[F, `[]`])
                                          (using % : %[F], / : /[F], \ : \[F])
                                          (implicit `π-elvis`: `Π-Map`[String, `Π-Set`[String]],
                                                    ^ : String, `[]`: `Π-FiberLocal`[F, `[]`]): Stream[F, Unit] =
               if classTag[S].runtimeClass eq self.getClass
               then
-                Stream.eval(Async[F].defer(value.asInstanceOf[F[`()`[F]]])).flatMap(self.π.`(!)`.`(+)`(rate, pace, _)(key, `)(`)(dir)(?, -, *, <, >, +))
+                Stream.eval(Async[F].defer(value.asInstanceOf[F[`()`[F]]])).flatMap(self.π.`(!)`.`(+)`(rate, pace, _)(key, `)(`)(dir)(!, ?, -, +, *))
               else
-                for
-                  _        <- if None eq * then Stream.eval(exclude(key))
-                              else Stream.eval(?.get).ifM(Stream.eval(-.await) >> Stream.empty, Stream.unit)
-                  deferred <- Stream.eval(Deferred[F, Option[<>[F]]])
-                  continue <- Stream.eval(Deferred[F, Option[<>[F]]] >>= Ref[F].of)
-                  _        <- if None eq * then Stream.unit
-                              else Stream.eval(deferred.complete(None))
-                  enabled  <- Stream.eval(deferred.tryGet.map(_ eq None) >>= Ref[F].of)
-                  `)(`     <- Stream.eval(`)(`.get)
-                  `][`     <- Stream.eval(`[]`.get)
-                  timestamp <- Stream.eval(Async[F].realTime.map(_.toMillis) >>= Ref[F].of)
-                  _        <- Stream.eval(/.offer(^ -> key -> ((deferred -> continue, `)(` -> dir, timestamp), (map(dir.ord), Some(Left(())), rate, `][`))))
-                  cb_fb_in <- Stream.eval(deferred.get)
-                  _        <- if None eq * then Stream.eval(?.complete(cb_fb_in eq None) >> ?.get)
-                                                      .ifM(Stream.eval(-.await) >> Stream.empty, Stream.unit)
-                              else Stream.unit
-                  timeset   =  Async[F].realTime.map(_.toMillis) >>= timestamp.set
-                  _  <- Stream.repeatEval {
-                    for
-                      _        <- -.await
-                      _        <- *.fold(Async[F].unit)(_.acquire)
-                      _        <- enabled.get >>= timeset.unlessA
-                      _        <- enabled.get >>= \{
-                        <.get.flatMap { s =>
-                          %.update { m =>
-                            val it = m(^ + key).asInstanceOf[(Boolean, +[F])]._2
-                            if s eq null
-                            then
-                              m + (^ + key -> (true, it))
-                            else
-                              m + (^ + key -> (true, it.copy(_2 = it._2.copy(_4 = s))))
-                          }
-                        }
-                      }.unlessA
-                      cb_fb_in <- continue.get.flatMap(_.get)
-                      _        <- Deferred[F, Option[<>[F]]] >>= continue.set
-                      _        <- enabled.set(false)
-                      it       <- if cb_fb_in eq None then +.release >> -.await >> Async[F].pure(None)
-                                  else
-                                    val (cbarrier, fiber, input, s) = cb_fb_in.get
-                                    value.map(new `()`[F](_)).flatMap(input.set(_) >> cbarrier.await >> fiber.join >> >.set(s).unlessA(s.isEmpty) >> `[]`.set(s)).as(Some(()))
-                    yield
-                      it
-                  }.takeWhile(_.isDefined)
-                  _  <- Stream.sleep(pace)
-                  _  <- Stream.eval(+.release)
-                yield
-                  ()
+                output[S](rate, value)(key, `)(`)(dir)(Async[F].sleep(pace))(!, ?, -, +, *)
 
             /**
-              * linear variable replication output guard w/ code
+              * modulo variable replication output guard w/ code
               */
-            def apply[S: ClassTag, T](_3: 3)(rate: Rate, value: => F[S])(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(dir: `π-$`)(code: => F[T])(? : Deferred[F, Boolean], - : CyclicBarrier[F], * : Option[Semaphore[F]], < : Ref[F, `[]`], > : Ref[F, `[]`], + : Semaphore[F])
+            def apply[S: ClassTag, T](_3: 3)(rate: Rate, value: => F[S])(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(dir: `π-$`)(code: => F[T])(! : Boolean, ? : Deferred[F, Boolean], - : CyclicBarrier[F], + : Semaphore[F], * : Ref[F, `[]`])
                                             (using %[F], /[F], \[F])
                                             (using `Π-Map`[String, `Π-Set`[String]], String, `Π-FiberLocal`[F, `[]`]): Stream[F, Unit] =
-              apply[S](1)(rate, value)(key, `)(`)(dir)(?, -, *, <, >, +).evalTap(_ => exec(code))
+              if classTag[S].runtimeClass eq self.getClass
+              then
+                Stream.eval(Async[F].defer(value.asInstanceOf[F[`()`[F]]])).flatMap(self.π.`(!)`.`(+)`(rate, _)(key, `)(`)(dir)(code)(!, ?, -, +, *))
+              else
+                output[S](rate, value)(key, `)(`)(dir)(exec(code).void)(!, ?, -, +, *)
 
             /**
-              * linear variable replication output guard w/ pace w/ code
+              * modulo variable replication output guard w/ pace w/ code
               */
-            def apply[S: ClassTag, T](_4: 4)(rate: Rate, pace: FiniteDuration, value: => F[S])(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(dir: `π-$`)(code: => F[T])(? : Deferred[F, Boolean], - : CyclicBarrier[F], * : Option[Semaphore[F]], < : Ref[F, `[]`], > : Ref[F, `[]`], + : Semaphore[F])
+            def apply[S: ClassTag, T](_4: 4)(rate: Rate, pace: FiniteDuration, value: => F[S])(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(dir: `π-$`)(code: => F[T])(! : Boolean, ? : Deferred[F, Boolean], - : CyclicBarrier[F], + : Semaphore[F], * : Ref[F, `[]`])
                                             (using %[F], /[F], \[F])
                                             (using `Π-Map`[String, `Π-Set`[String]], String, `Π-FiberLocal`[F, `[]`]): Stream[F, Unit] =
-              apply[S](2)(rate, pace, value)(key, `)(`)(dir)(?, -, *, <, >, +).evalTap(_ => exec(code))
+              if classTag[S].runtimeClass eq self.getClass
+              then
+                Stream.eval(Async[F].defer(value.asInstanceOf[F[`()`[F]]])).flatMap(self.π.`(!)`.`(+)`(rate, pace, _)(key, `)(`)(dir)(code)(!, ?, -, +, *))
+              else
+                output[S](rate, value)(key, `)(`)(dir)(exec(code) >> Async[F].sleep(pace))(!, ?, -, +, *)
 
           /**
-            * linear replication input guard
+            * input
             */
-          def apply(rate: Rate)(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(dir: `π-$`)(? : Deferred[F, Boolean], - : CyclicBarrier[F], * : Option[Semaphore[F]], < : Ref[F, `[]`], > : Ref[F, `[]`], + : Semaphore[F])
-                   (using %[F], /[F], \[F])
-                   (using `Π-Map`[String, `Π-Set`[String]], String, `Π-FiberLocal`[F, `[]`]): Stream[F, `()`[F]] =
-            apply(rate, `Duration.Zero`)(key, `)(`)(dir)(?, -, *, <, >, +)
-
-          /**
-            * linear replication input guard w/ pace
-            */
-          def apply(rate: Rate, pace: FiniteDuration)(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(dir: `π-$`)(? : Deferred[F, Boolean], - : CyclicBarrier[F], * : Option[Semaphore[F]], < : Ref[F, `[]`], > : Ref[F, `[]`], + : Semaphore[F])
-                   (using % : %[F], / : /[F], \ : \[F])
-                   (implicit `π-elvis`: `Π-Map`[String, `Π-Set`[String]],
-                             ^ : String, `[]`: `Π-FiberLocal`[F, `[]`]): Stream[F, `()`[F]] =
+          private def input(rate: Rate)(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(dir: `π-$`)(sleep: F[Unit])(! : Boolean, ? : Deferred[F, Boolean], - : CyclicBarrier[F], + : Semaphore[F], * : Ref[F, `[]`])
+                           (using % : %[F], / : /[F], \ : \[F])
+                           (implicit `π-elvis`: `Π-Map`[String, `Π-Set`[String]],
+                                     ^ : String, `[]`: `Π-FiberLocal`[F, `[]`]): Stream[F, `()`[F]] =
             for
-              _        <- if None eq * then Stream.eval(exclude(key))
-                          else Stream.eval(?.get).ifM(Stream.eval(-.await) >> Stream.empty, Stream.unit)
+              _        <- if ! then Stream.eval(exclude(key))
+                          else Stream.eval(?.get)
+                                     .ifM(Stream.eval(-.await) >> Stream.empty, Stream.unit)
               deferred <- Stream.eval(Deferred[F, Option[<>[F]]])
               continue <- Stream.eval(Deferred[F, Option[<>[F]]] >>= Ref[F].of)
-              _        <- if None eq * then Stream.unit
+              _        <- if ! then Stream.unit
                           else Stream.eval(deferred.complete(None))
               enabled  <- Stream.eval(deferred.tryGet.map(_ eq None) >>= Ref[F].of)
               result   <- Stream.eval(Ref[F].of[`()`[F]](null))
@@ -741,17 +786,16 @@ package object sΠ:
               timestamp <- Stream.eval(Async[F].realTime.map(_.toMillis) >>= Ref[F].of)
               _        <- Stream.eval(/.offer(^ -> key -> ((deferred -> continue, `)(` -> dir, timestamp), (map(dir.ord), Some(Right(result)), rate, `][`))))
               cb_fb_in <- Stream.eval(deferred.get)
-              _        <- if None eq * then Stream.eval(?.complete(cb_fb_in eq None) >> ?.get)
-                                                  .ifM(Stream.eval(-.await) >> Stream.empty, Stream.unit)
+              _        <- if ! then Stream.eval(?.complete(cb_fb_in eq None) >> ?.get)
+                                          .ifM(Stream.eval(-.await) >> Stream.empty, Stream.unit)
                           else Stream.unit
               timeset   =  Async[F].realTime.map(_.toMillis) >>= timestamp.set
-              _  <- Stream.repeatEval {
+              it <- Stream.repeatEval {
                 for
-                  _        <- -.await
-                  _        <- *.fold(Async[F].unit)(_.acquire)
+                  _        <- enabled.get >>= +.acquire.unlessA
                   _        <- enabled.get >>= timeset.unlessA
                   _        <- enabled.get >>= \{
-                    <.get.flatMap { s =>
+                    *.get.flatMap { s =>
                       %.update { m =>
                         val it = m(^ + key).asInstanceOf[(Boolean, +[F])]._2
                         if s eq null
@@ -768,31 +812,103 @@ package object sΠ:
                   it       <- if cb_fb_in eq None then +.release >> -.await >> Async[F].pure(None)
                               else
                                 val (cbarrier, fiber, _, s) = cb_fb_in.get
-                                (cbarrier.await >> fiber.join >> >.set(s).unlessA(s.isEmpty) >> `[]`.set(s)).as(Some(()))
+                                (cbarrier.await >> fiber.join >> *.set(s).unlessA(s.isEmpty) >> `[]`.set(s) >> result.get).map(Some(_))
                 yield
                   it
-              }.takeWhile(_.isDefined)
-              _  <- Stream.sleep(pace)
+              }.takeWhile(_.isDefined).map(_.get)
+              _  <- Stream.eval(sleep)
               _  <- Stream.eval(+.release)
-              it <- Stream.eval(result.get)
             yield
               it
 
           /**
-            * linear replication input guard w/ code
+            * input w/ code
             */
-          def apply[T](rate: Rate)(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(code: T => F[T])(dir: `π-$`)(? : Deferred[F, Boolean], - : CyclicBarrier[F], * : Option[Semaphore[F]], < : Ref[F, `[]`], > : Ref[F, `[]`], + : Semaphore[F])
-                      (using %[F], /[F], \[F])
-                      (using `Π-Map`[String, `Π-Set`[String]], String, `Π-FiberLocal`[F, `[]`]): Stream[F, `()`[F]] =
-            apply(rate)(key, `)(`)(dir)(?, -, *, <, >, +).evalMap { it => exec(code(it.`()`[T])).map(new `()`[F](_)) }
+          private def input[T](rate: Rate)(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(code: T => F[T])(dir: `π-$`)(sleep: F[Unit])(! : Boolean, ? : Deferred[F, Boolean], - : CyclicBarrier[F], + : Semaphore[F], * : Ref[F, `[]`])
+                              (using % : %[F], / : /[F], \ : \[F])
+                              (implicit `π-elvis`: `Π-Map`[String, `Π-Set`[String]],
+                                        ^ : String, `[]`: `Π-FiberLocal`[F, `[]`]): Stream[F, `()`[F]] =
+            for
+              _        <- if ! then Stream.eval(exclude(key))
+                          else Stream.eval(?.get)
+                                     .ifM(Stream.eval(-.await) >> Stream.empty, Stream.unit)
+              deferred <- Stream.eval(Deferred[F, Option[<>[F]]])
+              continue <- Stream.eval(Deferred[F, Option[<>[F]]] >>= Ref[F].of)
+              _        <- if ! then Stream.unit
+                          else Stream.eval(deferred.complete(None))
+              enabled  <- Stream.eval(deferred.tryGet.map(_ eq None) >>= Ref[F].of)
+              result   <- Stream.eval(Ref[F].of[`()`[F]](null))
+              `)(`     <- Stream.eval(`)(`.get)
+              `][`     <- Stream.eval(`[]`.get)
+              timestamp <- Stream.eval(Async[F].realTime.map(_.toMillis) >>= Ref[F].of)
+              _        <- Stream.eval(/.offer(^ -> key -> ((deferred -> continue, `)(` -> dir, timestamp), (map(dir.ord), Some(Right(result)), rate, `][`))))
+              cb_fb_in <- Stream.eval(deferred.get)
+              _        <- if ! then Stream.eval(?.complete(cb_fb_in eq None) >> ?.get)
+                                          .ifM(Stream.eval(-.await) >> Stream.empty, Stream.unit)
+                          else Stream.unit
+              timeset   =  Async[F].realTime.map(_.toMillis) >>= timestamp.set
+              it <- Stream.repeatEval {
+                for
+                  _        <- enabled.get >>= +.acquire.unlessA
+                  _        <- enabled.get >>= timeset.unlessA
+                  _        <- enabled.get >>= \{
+                    *.get.flatMap { s =>
+                      %.update { m =>
+                        val it = m(^ + key).asInstanceOf[(Boolean, +[F])]._2
+                        if s eq null
+                        then
+                          m + (^ + key -> (true, it))
+                        else
+                          m + (^ + key -> (true, it.copy(_2 = it._2.copy(_4 = s))))
+                      }
+                    }
+                  }.unlessA
+                  cb_fb_in <- continue.get.flatMap(_.get)
+                  _        <- Deferred[F, Option[<>[F]]] >>= continue.set
+                  _        <- enabled.set(false)
+                  it       <- if cb_fb_in eq None then +.release >> -.await >> Async[F].pure(None)
+                              else
+                                val (cbarrier, fiber, _, s) = cb_fb_in.get
+                                (cbarrier.await >> fiber.join >> *.set(s).unlessA(s.isEmpty) >> `[]`.set(s) >> result.get.map(_.`()`[T]).flatMap((code andThen exec)(_).map(new `()`[F](_)))).map(Some(_))
+                yield
+                  it
+              }.takeWhile(_.isDefined).map(_.get)
+              _  <- Stream.eval(sleep)
+              _  <- Stream.eval(+.release)
+            yield
+              it
 
           /**
-            * linear replication input guard w/ pace w/ code
+            * modulo replication input guard
             */
-          def apply[T](rate: Rate, pace: FiniteDuration)(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(code: T => F[T])(dir: `π-$`)(? : Deferred[F, Boolean], - : CyclicBarrier[F], * : Option[Semaphore[F]], < : Ref[F, `[]`], > : Ref[F, `[]`], + : Semaphore[F])
+          def apply(rate: Rate)(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(dir: `π-$`)(! : Boolean, ? : Deferred[F, Boolean], - : CyclicBarrier[F], + : Semaphore[F], * : Ref[F, `[]`])
+                   (using %[F], /[F], \[F])
+                   (using `Π-Map`[String, `Π-Set`[String]], String, `Π-FiberLocal`[F, `[]`]): Stream[F, `()`[F]] =
+            input(rate)(key, `)(`)(dir)(Async[F].unit)(!, ?, -, +, *)
+
+          /**
+            * modulo replication input guard w/ pace
+            */
+          def apply(rate: Rate, pace: FiniteDuration)(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(dir: `π-$`)(! : Boolean, ? : Deferred[F, Boolean], - : CyclicBarrier[F], + : Semaphore[F], * : Ref[F, `[]`])
+                   (using %[F], /[F], \[F])
+                   (using `Π-Map`[String, `Π-Set`[String]], String, `Π-FiberLocal`[F, `[]`]): Stream[F, `()`[F]] =
+            input(rate)(key, `)(`)(dir)(Async[F].sleep(pace))(!, ?, -, +, *)
+
+          /**
+            * modulo replication input guard w/ code
+            */
+          def apply[T](rate: Rate)(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(code: T => F[T])(dir: `π-$`)(! : Boolean, ? : Deferred[F, Boolean], - : CyclicBarrier[F], + : Semaphore[F], * : Ref[F, `[]`])
                       (using %[F], /[F], \[F])
                       (using `Π-Map`[String, `Π-Set`[String]], String, `Π-FiberLocal`[F, `[]`]): Stream[F, `()`[F]] =
-            apply(rate, pace)(key, `)(`)(dir)(?, -, *, <, >, +).evalMap { it => exec(code(it.`()`[T])).map(new `()`[F](_)) }
+            input[T](rate)(key, `)(`)(code)(dir)(Async[F].unit)(!, ?, -, +, *)
+
+          /**
+            * modulo replication input guard w/ pace w/ code
+            */
+          def apply[T](rate: Rate, pace: FiniteDuration)(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(code: T => F[T])(dir: `π-$`)(! : Boolean, ? : Deferred[F, Boolean], - : CyclicBarrier[F], + : Semaphore[F], * : Ref[F, `[]`])
+                      (using %[F], /[F], \[F])
+                      (using `Π-Map`[String, `Π-Set`[String]], String, `Π-FiberLocal`[F, `[]`]): Stream[F, `()`[F]] =
+            input[T](rate)(key, `)(`)(code)(dir)(Async[F].sleep(pace))(!, ?, -, +, *)
 
         object `(ν)`:
 
@@ -815,12 +931,12 @@ package object sΠ:
               cb_fb_in <- Stream.eval(deferred.get)
               if cb_fb_in ne None
               timeset   =  Async[F].realTime.map(_.toMillis) >>= timestamp.set
-              <> <- Stream.eval(Ref[F].of(null: `[]`))
+              *  <- Stream.eval(Ref[F].of(null: `[]`))
               it <- Stream.repeatEval {
                 for
                   _        <- enabled.get >>= timeset.unlessA
                   _        <- enabled.get >>= \{
-                    <>.get.flatMap { s =>
+                    *.get.flatMap { s =>
                       %.update { m =>
                         val it = m(^ + key).asInstanceOf[(Boolean, +[F])]._2
                         if s eq null
@@ -834,11 +950,11 @@ package object sΠ:
                   cb_fb_in <- continue.get.flatMap(_.get)
                   _        <- Deferred[F, Option[<>[F]]] >>= continue.set
                   _        <- enabled.set(false)
-                  it        = sΠ.ν[F]()()
+                  it       <- sΠ.ν[F]()()
                   it       <- if cb_fb_in eq None then Async[F].pure(None)
                               else
                                 val (cbarrier, fiber, input, s) = cb_fb_in.get
-                                (input.set(it) >> cbarrier.await >> fiber.join >> <>.set(s).unlessA(s.isEmpty) >> `[]`.set(s)).as(Some(it))
+                                (input.set(it) >> cbarrier.await >> fiber.join >> *.set(s).unlessA(s.isEmpty) >> `[]`.set(s)).as(Some(it))
                 yield
                   it
               }.takeWhile(_.isDefined).map(_.get)
@@ -851,7 +967,7 @@ package object sΠ:
           def apply(rate: Rate, pace: FiniteDuration)(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(dir: `π-$`)
                    (using %[F], /[F], \[F])
                    (using `Π-Map`[String, `Π-Set`[String]], String, `Π-FiberLocal`[F, `[]`]): Stream[F, `()`[F]] =
-            apply(rate)(key, `)(`)(dir).spaced(pace)
+            apply(rate)(key, `)(`)(dir) <* Stream.sleep(pace)
 
           /**
             * replication bound output guard w/ code
@@ -867,7 +983,7 @@ package object sΠ:
           def apply[T](rate: Rate, pace: FiniteDuration)(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(dir: `π-$`)(code: => F[T])
                       (using %[F], /[F], \[F])
                       (using `Π-Map`[String, `Π-Set`[String]], String, `Π-FiberLocal`[F, `[]`]): Stream[F, `()`[F]] =
-            apply(rate, pace)(key, `)(`)(dir).evalTap(_ => exec(code))
+            apply[T](rate)(key, `)(`)(dir)(code) <* Stream.sleep(pace)
 
         /**
           * constant replication output guard
@@ -888,12 +1004,12 @@ package object sΠ:
             cb_fb_in <- Stream.eval(deferred.get)
             if cb_fb_in ne None
             timeset   =  Async[F].realTime.map(_.toMillis) >>= timestamp.set
-            <> <- Stream.eval(Ref[F].of(null: `[]`))
+            *  <- Stream.eval(Ref[F].of(null: `[]`))
             _  <- Stream.repeatEval {
               for
                 _        <- enabled.get >>= timeset.unlessA
                 _        <- enabled.get >>= \{
-                  <>.get.flatMap { s =>
+                  *.get.flatMap { s =>
                     %.update { m =>
                       val it = m(^ + key).asInstanceOf[(Boolean, +[F])]._2
                       if s eq null
@@ -910,7 +1026,7 @@ package object sΠ:
                 it       <- if cb_fb_in eq None then Async[F].pure(None)
                             else
                               val (cbarrier, fiber, input, s) = cb_fb_in.get
-                              (input.set(value) >> cbarrier.await >> fiber.join >> <>.set(s).unlessA(s.isEmpty) >> `[]`.set(s)).as(Some(()))
+                              (input.set(value) >> cbarrier.await >> fiber.join >> *.set(s).unlessA(s.isEmpty) >> `[]`.set(s)).as(Some(()))
               yield
                 it
             }.takeWhile(_.isDefined)
@@ -923,7 +1039,7 @@ package object sΠ:
         def apply(rate: Rate, pace: FiniteDuration, value: `()`[F])(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(dir: `π-$`)
                  (using %[F], /[F], \[F])
                  (using `Π-Map`[String, `Π-Set`[String]], String, `Π-FiberLocal`[F, `[]`]): Stream[F, Unit] =
-          apply(rate, value)(key, `)(`)(dir).spaced(pace)
+          apply(rate, value)(key, `)(`)(dir) <* Stream.sleep(pace)
 
         /**
           * constant replication output guard w/ code
@@ -939,7 +1055,7 @@ package object sΠ:
         def apply[T](rate: Rate, pace: FiniteDuration, value: `()`[F])(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(dir: `π-$`)(code: => F[T])
                     (using %[F], /[F], \[F])
                     (using `Π-Map`[String, `Π-Set`[String]], String, `Π-FiberLocal`[F, `[]`]): Stream[F, Unit] =
-          apply(rate, pace, value)(key, `)(`)(dir).evalTap(_ => exec(code))
+          apply[T](rate, value)(key, `)(`)(dir)(code) <* Stream.sleep(pace)
 
         object `(*)`:
 
@@ -1018,12 +1134,12 @@ package object sΠ:
                 cb_fb_in <- Stream.eval(deferred.get)
                 if cb_fb_in ne None
                 timeset   =  Async[F].realTime.map(_.toMillis) >>= timestamp.set
-                <> <- Stream.eval(Ref[F].of(null: `[]`))
+                *  <- Stream.eval(Ref[F].of(null: `[]`))
                 _  <- Stream.repeatEval {
                   for
                     _        <- enabled.get >>= timeset.unlessA
                     _        <- enabled.get >>= \{
-                      <>.get.flatMap { s =>
+                      *.get.flatMap { s =>
                         %.update { m =>
                           val it = m(^ + key).asInstanceOf[(Boolean, +[F])]._2
                           if s eq null
@@ -1040,7 +1156,7 @@ package object sΠ:
                     it       <- if cb_fb_in eq None then Async[F].pure(None)
                                 else
                                   val (cbarrier, fiber, input, s) = cb_fb_in.get
-                                  value.map(new `()`[F](_)).flatMap(input.set(_) >> cbarrier.await >> fiber.join >> <>.set(s).unlessA(s.isEmpty) >> `[]`.set(s)).as(Some(()))
+                                  value.map(new `()`[F](_)).flatMap(input.set(_) >> cbarrier.await >> fiber.join >> *.set(s).unlessA(s.isEmpty) >> `[]`.set(s)).as(Some(()))
                   yield
                     it
                 }.takeWhile(_.isDefined)
@@ -1053,7 +1169,7 @@ package object sΠ:
           def apply[S: ClassTag](_2: 2)(rate: Rate, pace: FiniteDuration, value: => F[S])(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(dir: `π-$`)
                                        (using %[F], /[F], \[F])
                                        (using `Π-Map`[String, `Π-Set`[String]], String, `Π-FiberLocal`[F, `[]`]): Stream[F, Unit] =
-            apply[S](1)(rate, value)(key, `)(`)(dir).spaced(pace)
+            apply[S](1)(rate, value)(key, `)(`)(dir) <* Stream.sleep(pace)
 
           /**
             * variable replication output guard w/ code
@@ -1069,7 +1185,7 @@ package object sΠ:
           def apply[S: ClassTag, T](_4: 4)(rate: Rate, pace: FiniteDuration, value: => F[S])(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(dir: `π-$`)(code: => F[T])
                                           (using %[F], /[F], \[F])
                                           (using `Π-Map`[String, `Π-Set`[String]], String, `Π-FiberLocal`[F, `[]`]): Stream[F, Unit] =
-            apply[S](2)(rate, pace, value)(key, `)(`)(dir).evalTap(_ => exec(code))
+            apply[S, T](3)(rate, value)(key, `)(`)(dir)(code) <* Stream.sleep(pace)
 
         /**
           * replication input guard
@@ -1091,12 +1207,12 @@ package object sΠ:
             cb_fb_in <- Stream.eval(deferred.get)
             if cb_fb_in ne None
             timeset   =  Async[F].realTime.map(_.toMillis) >>= timestamp.set
-            <> <- Stream.eval(Ref[F].of(null: `[]`))
-            _  <- Stream.repeatEval {
+            *  <- Stream.eval(Ref[F].of(null: `[]`))
+            it <- Stream.repeatEval {
               for
                 _        <- enabled.get >>= timeset.unlessA
                 _        <- enabled.get >>= \{
-                  <>.get.flatMap { s =>
+                  *.get.flatMap { s =>
                     %.update { m =>
                       val it = m(^ + key).asInstanceOf[(Boolean, +[F])]._2
                       if s eq null
@@ -1113,11 +1229,10 @@ package object sΠ:
                 it       <- if cb_fb_in eq None then Async[F].pure(None)
                             else
                               val (cbarrier, fiber, _, s) = cb_fb_in.get
-                              (cbarrier.await >> fiber.join >> <>.set(s).unlessA(s.isEmpty) >> `[]`.set(s)).as(Some(()))
+                              (cbarrier.await >> fiber.join >> *.set(s).unlessA(s.isEmpty) >> `[]`.set(s) >> result.get).map(Some(_))
               yield
                 it
-            }.takeWhile(_.isDefined)
-            it <- Stream.eval(result.get)
+            }.takeWhile(_.isDefined).map(_.get)
           yield
             it
 
@@ -1127,7 +1242,7 @@ package object sΠ:
         def apply(rate: Rate, pace: FiniteDuration)(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(dir: `π-$`)
                  (using %[F], /[F], \[F])
                  (using `Π-Map`[String, `Π-Set`[String]], String, `Π-FiberLocal`[F, `[]`]): Stream[F, `()`[F]] =
-          apply(rate)(key, `)(`)(dir).spaced(pace)
+          apply(rate)(key, `)(`)(dir) <* Stream.sleep(pace)
 
         /**
           * replication input guard w/ code
@@ -1135,7 +1250,7 @@ package object sΠ:
         def apply[T](rate: Rate)(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(dir: `π-$`)(code: T => F[T])
                     (using %[F], /[F], \[F])
                     (using `Π-Map`[String, `Π-Set`[String]], String, `Π-FiberLocal`[F, `[]`]): Stream[F, `()`[F]] =
-          apply(rate)(key, `)(`)(dir).evalMap { it => exec(code(it.`()`[T])).map(new `()`[F](_)) }
+          apply(rate)(key, `)(`)(dir).map(_.`()`[T]).evalMap((code andThen exec)(_).map(new `()`[F](_)))
 
         /**
           * replication input guard w/ pace w/ code
@@ -1143,7 +1258,7 @@ package object sΠ:
         def apply[T](rate: Rate, pace: FiniteDuration)(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(dir: `π-$`)(code: T => F[T])
                     (using %[F], /[F], \[F])
                     (using `Π-Map`[String, `Π-Set`[String]], String, `Π-FiberLocal`[F, `[]`]): Stream[F, `()`[F]] =
-          apply(rate, pace)(key, `)(`)(dir).evalMap { it => exec(code(it.`()`[T])).map(new `()`[F](_)) }
+          apply[T](rate)(key, `)(`)(dir)(code) <* Stream.sleep(pace)
 
       object `(ν)`:
 
@@ -1191,7 +1306,7 @@ package object sΠ:
         def apply[T](rate: Rate, pace: FiniteDuration)(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(dir: `π-$`)(code: => F[T])
                     (using %[F], /[F])
                     (using `Π-Map`[String, `Π-Set`[String]], String, `Π-FiberLocal`[F, `[]`]): Stream[F, `()`[F]] =
-          apply(rate, pace)(key, `)(`)(dir).evalTap(_ => exec(code))
+          apply[T](rate)(key, `)(`)(dir)(code) <* Stream.sleep(pace)
 
       /**
         * constant output prefix
@@ -1236,7 +1351,7 @@ package object sΠ:
       def apply[T](rate: Rate, pace: FiniteDuration, value: `()`[F])(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(dir: `π-$`)(code: => F[T])
                   (using %[F], /[F])
                   (using `Π-Map`[String, `Π-Set`[String]], String, `Π-FiberLocal`[F, `[]`]): Stream[F, Unit] =
-        apply(rate, pace, value)(key, `)(`)(dir).evalTap(_ => exec(code))
+        apply[T](rate, value)(key, `)(`)(dir)(code) <* Stream.sleep(pace)
 
       object `(*)`:
 
@@ -1339,7 +1454,7 @@ package object sΠ:
         def apply[S: ClassTag, T](_4: 4)(rate: Rate, pace: FiniteDuration, value: => F[S])(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(dir: `π-$`)(code: => F[T])
                                         (using %[F], /[F])
                                         (using `Π-Map`[String, `Π-Set`[String]], String, `Π-FiberLocal`[F, `[]`]): Stream[F, Unit] =
-          apply[S](2)(rate, pace, value)(key, `)(`)(dir).evalTap(_ => exec(code))
+          apply[S, T](3)(rate, value)(key, `)(`)(dir)(code) <* Stream.sleep(pace)
 
       /**
         * input prefix
@@ -1359,8 +1474,7 @@ package object sΠ:
           cb_fb_in <- Stream.eval(deferred.get)
           if cb_fb_in ne None
           (cbarrier, fiber, _, s) = cb_fb_in.get
-          _  <- Stream.eval(cbarrier.await >> fiber.join >> `[]`.set(s))
-          it <- Stream.eval(result.get)
+          it <- Stream.eval(cbarrier.await >> fiber.join >> `[]`.set(s) >> result.get)
         yield
           it
 
@@ -1378,7 +1492,7 @@ package object sΠ:
       def apply[T](rate: Rate)(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(dir: `π-$`)(code: T => F[T])
                   (using %[F], /[F])
                   (using `Π-Map`[String, `Π-Set`[String]], String, `Π-FiberLocal`[F, `[]`]): Stream[F, `()`[F]] =
-        apply(rate)(key, `)(`)(dir).evalMap { it => exec(code(it.`()`[T])).map(new `()`[F](_)) }
+        apply(rate)(key, `)(`)(dir).map(_.`()`[T]).evalMap((code andThen exec)(_).map(new `()`[F](_)))
 
       /**
         * input prefix w/ pace w/ code
@@ -1386,7 +1500,7 @@ package object sΠ:
       def apply[T](rate: Rate, pace: FiniteDuration)(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(dir: `π-$`)(code: T => F[T])
                   (using %[F], /[F])
                   (using `Π-Map`[String, `Π-Set`[String]], String, `Π-FiberLocal`[F, `[]`]): Stream[F, `()`[F]] =
-        apply(rate, pace)(key, `)(`)(dir).evalMap { it => exec(code(it.`()`[T])).map(new `()`[F](_)) }
+        apply[T](rate)(key, `)(`)(dir)(code) <* Stream.sleep(pace)
 
     object ζ:
 
@@ -1394,27 +1508,17 @@ package object sΠ:
 
         object `(+)`:
 
-          /**
-            * linear replication capability guard
-            */
-          def apply(rate: Rate)(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(cap: `π-ζ`)(? : Deferred[F, Boolean], - : CyclicBarrier[F], * : Option[Semaphore[F]], < : Ref[F, `[]`], > : Ref[F, `[]`], + : Semaphore[F])
-                   (using %[F], /[F], \[F])
-                   (using `Π-Map`[String, `Π-Set`[String]], String, `Π-FiberLocal`[F, `[]`]): Stream[F, Unit] =
-            apply(rate, `Duration.Zero`)(key, `)(`)(cap)(?, -, *, <, >, +)
-
-          /**
-            * linear replication capability guard w/ pace
-            */
-          def apply(rate: Rate, pace: FiniteDuration)(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(cap: `π-ζ`)(? : Deferred[F, Boolean], - : CyclicBarrier[F], * : Option[Semaphore[F]], < : Ref[F, `[]`], > : Ref[F, `[]`], + : Semaphore[F])
-                   (using % : %[F], / : /[F], \ : \[F])
-                   (implicit `π-elvis`: `Π-Map`[String, `Π-Set`[String]],
-                             ^ : String, `[]`: `Π-FiberLocal`[F, `[]`]): Stream[F, Unit] =
+          private def apply(rate: Rate)(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(cap: `π-ζ`)(sleep: F[Unit])(! : Boolean, ? : Deferred[F, Boolean], - : CyclicBarrier[F], + : Semaphore[F], * : Ref[F, `[]`])
+                           (using % : %[F], / : /[F], \ : \[F])
+                           (implicit `π-elvis`: `Π-Map`[String, `Π-Set`[String]],
+                                     ^ : String, `[]`: `Π-FiberLocal`[F, `[]`]): Stream[F, Unit] =
             for
-              _        <- if None eq * then Stream.eval(exclude(key))
-                          else Stream.eval(?.get).ifM(Stream.eval(-.await) >> Stream.empty, Stream.unit)
+              _        <- if ! then Stream.eval(exclude(key))
+                          else Stream.eval(?.get)
+                                     .ifM(Stream.eval(-.await) >> Stream.empty, Stream.unit)
               deferred <- Stream.eval(Deferred[F, Option[<>[F]]])
               continue <- Stream.eval(Deferred[F, Option[<>[F]]] >>= Ref[F].of)
-              _        <- if None eq * then Stream.unit
+              _        <- if ! then Stream.unit
                           else Stream.eval(deferred.complete(None))
               enabled  <- Stream.eval(deferred.tryGet.map(_ eq None) >>= Ref[F].of)
               polarity  = cap == `π-enter` || cap == `π-exit` || cap == `π-merge+`
@@ -1423,17 +1527,16 @@ package object sΠ:
               timestamp <- Stream.eval(Async[F].realTime.map(_.toMillis) >>= Ref[F].of)
               _        <- Stream.eval(/.offer(^ -> key -> ((deferred -> continue, `)(` -> cap, timestamp), (map(cap.ord), Some(if polarity then Right(null) else Left(())), rate, `][`))))
               cb_fb_in <- Stream.eval(deferred.get)
-              _        <- if None eq * then Stream.eval(?.complete(cb_fb_in eq None) >> ?.get)
-                                                  .ifM(Stream.eval(-.await) >> Stream.empty, Stream.unit)
+              _        <- if ! then Stream.eval(?.complete(cb_fb_in eq None) >> ?.get)
+                                          .ifM(Stream.eval(-.await) >> Stream.empty, Stream.unit)
                           else Stream.unit
               timeset   =  Async[F].realTime.map(_.toMillis) >>= timestamp.set
               _  <- Stream.repeatEval {
                 for
-                  _        <- -.await
-                  _        <- *.fold(Async[F].unit)(_.acquire)
+                  _        <- enabled.get >>= +.acquire.unlessA
                   _        <- enabled.get >>= timeset.unlessA
                   _        <- enabled.get >>= \{
-                    <.get.flatMap { s =>
+                    *.get.flatMap { s =>
                       %.update { m =>
                         val it = m(^ + key).asInstanceOf[(Boolean, +[F])]._2
                         if s eq null
@@ -1450,30 +1553,46 @@ package object sΠ:
                   it       <- if cb_fb_in eq None then +.release >> -.await >> Async[F].pure(None)
                               else
                                 val (cbarrier, fiber, _, s) = cb_fb_in.get
-                                (cbarrier.await >> fiber.join >> >.set(s).unlessA(s.isEmpty) >> `[]`.set(s)).as(Some(()))
+                                (cbarrier.await >> fiber.join >> *.set(s).unlessA(s.isEmpty) >> `[]`.set(s)).as(Some(()))
                  yield
                    it
               }.takeWhile(_.isDefined)
-              _  <- Stream.sleep(pace)
+              _  <- Stream.eval(sleep)
               _  <- Stream.eval(+.release)
             yield
               ()
 
           /**
-            * linear replication capability guard w/ code
+            * modulo replication capability guard
             */
-          def apply[T](rate: Rate)(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(cap: `π-ζ`)(code: => F[T])(? : Deferred[F, Boolean], - : CyclicBarrier[F], * : Option[Semaphore[F]], < : Ref[F, `[]`], > : Ref[F, `[]`], + : Semaphore[F])
-                      (using %[F], /[F], \[F])
-                      (using `Π-Map`[String, `Π-Set`[String]], String, `Π-FiberLocal`[F, `[]`]): Stream[F, Unit] =
-            apply(rate)(key, `)(`)(cap)(?, -, *, <, >, +).evalTap(_ => exec(code))
+          def apply(rate: Rate)(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(cap: `π-ζ`)(! : Boolean, ? : Deferred[F, Boolean], - : CyclicBarrier[F], + : Semaphore[F], * : Ref[F, `[]`])
+                   (using %[F], /[F], \[F])
+                   (using `Π-Map`[String, `Π-Set`[String]], String, `Π-FiberLocal`[F, `[]`]): Stream[F, Unit] =
+            this(rate)(key, `)(`)(cap)(Async[F].unit)(!, ?, -, +, *)
 
           /**
-            * linear replication capability guard w/ pace w/ code
+            * modulo replication capability guard w/ pace
             */
-          def apply[T](rate: Rate, pace: FiniteDuration)(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(cap: `π-ζ`)(code: => F[T])(? : Deferred[F, Boolean], - : CyclicBarrier[F], * : Option[Semaphore[F]], < : Ref[F, `[]`], > : Ref[F, `[]`], + : Semaphore[F])
+          def apply(rate: Rate, pace: FiniteDuration)(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(cap: `π-ζ`)(! : Boolean, ? : Deferred[F, Boolean], - : CyclicBarrier[F], + : Semaphore[F], * : Ref[F, `[]`])
+                   (using %[F], /[F], \[F])
+                   (using `Π-Map`[String, `Π-Set`[String]], String, `Π-FiberLocal`[F, `[]`]): Stream[F, Unit] =
+            this(rate)(key, `)(`)(cap)(Async[F].sleep(pace))(!, ?, -, +, *)
+
+          /**
+            * modulo replication capability guard w/ code
+            */
+          def apply[T](rate: Rate)(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(cap: `π-ζ`)(code: => F[T])(! : Boolean, ? : Deferred[F, Boolean], - : CyclicBarrier[F], + : Semaphore[F], * : Ref[F, `[]`])
                       (using %[F], /[F], \[F])
                       (using `Π-Map`[String, `Π-Set`[String]], String, `Π-FiberLocal`[F, `[]`]): Stream[F, Unit] =
-            apply(rate, pace)(key, `)(`)(cap)(?, -, *, <, >, +).evalTap(_ => exec(code))
+            this(rate)(key, `)(`)(cap)(exec(code).void)(!, ?, -, +, *)
+
+          /**
+            * modulo replication capability guard w/ pace w/ code
+            */
+          def apply[T](rate: Rate, pace: FiniteDuration)(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(cap: `π-ζ`)(code: => F[T])(! : Boolean, ? : Deferred[F, Boolean], - : CyclicBarrier[F], + : Semaphore[F], * : Ref[F, `[]`])
+                      (using %[F], /[F], \[F])
+                      (using `Π-Map`[String, `Π-Set`[String]], String, `Π-FiberLocal`[F, `[]`]): Stream[F, Unit] =
+            this(rate)(key, `)(`)(cap)(exec(code) >> Async[F].sleep(pace))(!, ?, -, +, *)
 
         /**
           * replication capability guard
@@ -1495,12 +1614,12 @@ package object sΠ:
             cb_fb_in <- Stream.eval(deferred.get)
             if cb_fb_in ne None
             timeset   =  Async[F].realTime.map(_.toMillis) >>= timestamp.set
-            <> <- Stream.eval(Ref[F].of(null: `[]`))
+            *  <- Stream.eval(Ref[F].of(null: `[]`))
             _  <- Stream.repeatEval {
               for
                 _        <- enabled.get >>= timeset.unlessA
                 _        <- enabled.get >>= \{
-                  <>.get.flatMap { s =>
+                  *.get.flatMap { s =>
                     %.update { m =>
                       val it = m(^ + key).asInstanceOf[(Boolean, +[F])]._2
                       if s eq null
@@ -1517,7 +1636,7 @@ package object sΠ:
                 it       <- if cb_fb_in eq None then Async[F].pure(None)
                             else
                               val (cbarrier, fiber, _, s) = cb_fb_in.get
-                              (cbarrier.await >> fiber.join >> <>.set(s).unlessA(s.isEmpty) >> `[]`.set(s)).as(Some(()))
+                              (cbarrier.await >> fiber.join >> *.set(s).unlessA(s.isEmpty) >> `[]`.set(s)).as(Some(()))
                yield
                  it
             }.takeWhile(_.isDefined)
@@ -1530,7 +1649,7 @@ package object sΠ:
         def apply(rate: Rate, pace: FiniteDuration)(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(cap: `π-ζ`)
                  (using %[F], /[F], \[F])
                  (using `Π-Map`[String, `Π-Set`[String]], String, `Π-FiberLocal`[F, `[]`]): Stream[F, Unit] =
-          apply(rate)(key, `)(`)(cap).spaced(pace)
+          apply(rate)(key, `)(`)(cap) <* Stream.sleep(pace)
 
         /**
           * replication capability guard w/ code
@@ -1546,7 +1665,7 @@ package object sΠ:
         def apply[T](rate: Rate, pace: FiniteDuration)(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(cap: `π-ζ`)(code: => F[T])
                     (using %[F], /[F], \[F])
                     (using `Π-Map`[String, `Π-Set`[String]], String, `Π-FiberLocal`[F, `[]`]): Stream[F, Unit] =
-          apply(rate, pace)(key, `)(`)(cap).evalTap(_ => exec(code))
+          apply[T](rate)(key, `)(`)(cap)(code) <* Stream.sleep(pace)
 
       /**
         * capability prefix
@@ -1592,7 +1711,7 @@ package object sΠ:
       def apply[T](rate: Rate, pace: FiniteDuration)(key: String, `)(`: `Π-FiberLocal`[F, `)(`])(cap: `π-ζ`)(code: => F[T])
                   (using %[F], /[F])
                   (using `Π-Map`[String, `Π-Set`[String]], String, `Π-FiberLocal`[F, `[]`]): Stream[F, Unit] =
-        apply(rate, pace)(key, `)(`)(cap).evalTap(_ => exec(code))
+        apply[T](rate)(key, `)(`)(cap)(code) <* Stream.sleep(pace)
 
     override def toString: String = if name == null then "null" else name.toString
 

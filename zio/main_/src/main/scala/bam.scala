@@ -46,12 +46,12 @@ package sΠ:
 
     import Macros.*
 
-    // LINEAR REPLICATION ///////////////////////////////////////////////// π //
+    // MODULO REPLICATION ///////////////////////////////////////////////// π //
 
     /////////////////////////////////////////////////////////////////// BOUND //
 
     /**
-      * linear replication bound output guard
+      * modulo replication bound output guard
       */
     protected inline def output(_nu: "ν")(_f: false)(inline parallelism: Int, inline rate: Rate)(inline key: String, inline `)(`: FiberRef[`)(`], inline dir: `π-$`)(inline body: `Π-Function1`)
                                                     (using inline % : %, inline / : /, inline \ : \)
@@ -59,7 +59,7 @@ package sΠ:
       ${ `(ν)`.outputCode('{ map(dir.ord) })('parallelism, 'rate)('key, '{`)(`}, 'dir)('body)('{ ZIO.unit })('{%}, '{/}, '{\})('{`π-elvis`}, '{^}, '{`[]`}) }
 
     /**
-      * linear replication bound output guard w/ pace
+      * modulo replication bound output guard w/ pace
       */
     protected inline def output(_nu: "ν")(_f: false)(inline pace: Duration, inline parallelism: Int, inline rate: Rate)(inline key: String, inline `)(`: FiberRef[`)(`], inline dir: `π-$`)(inline body: `Π-Function1`)
                                                     (using inline % : %, inline / : /, inline \ : \)
@@ -67,7 +67,7 @@ package sΠ:
       ${ `(ν)`.outputCode('{ map(dir.ord) })('parallelism, 'rate)('key, '{`)(`}, 'dir)('body)('{ ZIO.sleep(pace) })('{%}, '{/}, '{\})('{`π-elvis`}, '{^}, '{`[]`}) }
 
     /**
-      * linear replication bound output guard w/ code
+      * modulo replication bound output guard w/ code
       */
     protected inline def output(_nu: "ν")(_t: true)(inline parallelism: Int, inline rate: Rate)(inline key: String, inline `)(`: FiberRef[`)(`], inline dir: `π-$`)(inline code: => Task[Any])(inline body: `Π-Function1`)
                                                    (using inline % : %, inline / : /, inline \ : \)
@@ -75,7 +75,7 @@ package sΠ:
       ${ `(ν)`.outputCode('{ map(dir.ord) })('parallelism, 'rate)('key, '{`)(`}, 'dir)('body)('{ exec(code).unit })('{%}, '{/}, '{\})('{`π-elvis`}, '{^}, '{`[]`}) }
 
     /**
-      * linear replication bound output guard w/ pace w/ code
+      * modulo replication bound output guard w/ pace w/ code
       */
     protected inline def output(_nu: "ν")(_t: true)(inline pace: Duration, inline parallelism: Int, inline rate: Rate)(inline key: String, inline `)(`: FiberRef[`)(`], inline dir: `π-$`)(inline code: => Task[Any])(inline body: `Π-Function1`)
                                                    (using inline % : %, inline / : /, inline \ : \)
@@ -85,7 +85,7 @@ package sΠ:
     //////////////////////////////////////////////////////////////// CONSTANT //
 
     /**
-      * linear constant replication output guard
+      * modulo constant replication output guard
       */
     protected inline def output(_f: false)(inline parallelism: Int, inline rate: Rate, inline value: `()`)(inline key: String, inline `)(`: FiberRef[`)(`], inline dir: `π-$`)(inline body: `Π-Function0`)
                                           (using inline % : %, inline / : /, inline \ : \)
@@ -93,7 +93,7 @@ package sΠ:
       ${ outputCode('{ map(dir.ord) })('parallelism, 'rate, 'value)('key, '{`)(`}, 'dir)('body)('{ ZIO.unit })('{%}, '{/}, '{\})('{`π-elvis`}, '{^}, '{`[]`}) }
 
     /**
-      * linear constant replication output guard w/ pace
+      * modulo constant replication output guard w/ pace
       */
     protected inline def output(_f: false)(inline pace: Duration, inline parallelism: Int, inline rate: Rate, inline value: `()`)(inline key: String, inline `)(`: FiberRef[`)(`], inline dir: `π-$`)(inline body: `Π-Function0`)
                                           (using inline % : %, inline / : /, inline \ : \)
@@ -101,7 +101,7 @@ package sΠ:
       ${ outputCode('{ map(dir.ord) })('parallelism, 'rate, 'value)('key, '{`)(`}, 'dir)('body)('{ ZIO.sleep(pace) })('{%}, '{/}, '{\})('{`π-elvis`}, '{^}, '{`[]`}) }
 
     /**
-      * linear constant replication output guard w/ code
+      * modulo constant replication output guard w/ code
       */
     protected inline def output(_t: true)(inline parallelism: Int, inline rate: Rate, inline value: `()`)(inline key: String, inline `)(`: FiberRef[`)(`], inline dir: `π-$`)(inline code: => Task[Any])(inline body: `Π-Function0`)
                                          (using inline % : %, inline / : /, inline \ : \)
@@ -109,7 +109,7 @@ package sΠ:
       ${ outputCode('{ map(dir.ord) })('parallelism, 'rate, 'value)('key, '{`)(`}, 'dir)('body)('{ exec(code).unit })('{%}, '{/}, '{\})('{`π-elvis`}, '{^}, '{`[]`}) }
 
     /**
-      * linear constant replication output guard w/ pace w/ code
+      * modulo constant replication output guard w/ pace w/ code
       */
     protected inline def output(_t: true)(inline pace: Duration, inline parallelism: Int, inline rate: Rate, inline value: `()`)(inline key: String, inline `)(`: FiberRef[`)(`], inline dir: `π-$`)(inline code: => Task[Any])(inline body: `Π-Function0`)
                                          (using inline % : %, inline / : /, inline \ : \)
@@ -119,7 +119,7 @@ package sΠ:
     //////////////////////////////////////////////////////////////// VARIABLE //
 
     /**
-      * linear variable replication output guard
+      * modulo variable replication output guard
       */
     protected inline def output[S](_s: "*")(_f: false)(inline parallelism: Int, inline rate: Rate, inline value: => Task[S])(inline key: String, inline `)(`: FiberRef[`)(`], inline dir: `π-$`)(inline body: `Π-Function0`)
                                                       (using inline % : %, inline / : /, inline \ : \)
@@ -127,7 +127,7 @@ package sΠ:
       ${ `(*)`.outputCode('{ map(dir.ord) })('parallelism, 'rate, '{ () => value })('key, '{`)(`}, 'dir)('body)('{ ZIO.unit })('{%}, '{/}, '{\})('{`π-elvis`}, '{^}, '{`[]`}) }
 
     /**
-      * linear variable replication output guard w/ pace
+      * modulo variable replication output guard w/ pace
       */
     protected inline def output[S](_s: "*")(_f: false)(inline pace: Duration, inline parallelism: Int, inline rate: Rate, inline value: => Task[S])(inline key: String, inline `)(`: FiberRef[`)(`], inline dir: `π-$`)(inline body: `Π-Function0`)
                                                       (using inline % : %, inline / : /, inline \ : \)
@@ -135,7 +135,7 @@ package sΠ:
       ${ `(*)`.outputCode('{ map(dir.ord) })('parallelism, 'rate, '{ () => value })('key, '{`)(`}, 'dir)('body)('{ ZIO.sleep(pace) })('{%}, '{/}, '{\})('{`π-elvis`}, '{^}, '{`[]`}) }
 
     /**
-      * linear variable replication output guard w/ code
+      * modulo variable replication output guard w/ code
       */
     protected inline def output[S](_s: "*")(_t: true)(inline parallelism: Int, inline rate: Rate, inline value: => Task[S])(inline key: String, inline `)(`: FiberRef[`)(`], inline dir: `π-$`)(inline code: => Task[Any])(inline body: `Π-Function0`)
                                                      (using inline % : %, inline / : /, inline \ : \)
@@ -143,7 +143,7 @@ package sΠ:
       ${ `(*)`.outputCode('{ map(dir.ord) })('parallelism, 'rate, '{ () => value })('key, '{`)(`}, 'dir)('body)('{ exec(code).unit })('{%}, '{/}, '{\})('{`π-elvis`}, '{^}, '{`[]`}) }
 
     /**
-      * linear variable replication output guard w/ pace w/ code
+      * modulo variable replication output guard w/ pace w/ code
       */
     protected inline def output[S](_s: "*")(_t: true)(inline pace: Duration, inline parallelism: Int, inline rate: Rate, inline value: => Task[S])(inline key: String, inline `)(`: FiberRef[`)(`], inline dir: `π-$`)(inline code: => Task[Any])(inline body: `Π-Function0`)
                                                      (using inline % : %, inline / : /, inline \ : \)
@@ -153,7 +153,7 @@ package sΠ:
     /////////////////////////////////////////////////////////////////// INPUT //
 
     /**
-      * linear replication input guard
+      * modulo replication input guard
       */
     protected inline def input(_f: false)(inline parallelism: Int, inline rate: Rate)(inline key: String, inline `)(`: FiberRef[`)(`], inline dir: `π-$`)(inline body: `Π-Function1`)
                                           (using inline % : %, inline / : /, inline \ : \)
@@ -161,7 +161,7 @@ package sΠ:
       ${ inputCode('{ map(dir.ord) })('parallelism, 'rate)('key, '{`)(`}, 'dir)('body)('{ ZIO.unit })('{%}, '{/}, '{\})('{`π-elvis`}, '{^}, '{`[]`}) }
 
     /**
-      * linear replication input guard w/ pace
+      * modulo replication input guard w/ pace
       */
     protected inline def input(_f: false)(inline pace: Duration, inline parallelism: Int, inline rate: Rate)(inline key: String, inline `)(`: FiberRef[`)(`], inline dir: `π-$`)(inline body: `Π-Function1`)
                                           (using inline % : %, inline / : /, inline \ : \)
@@ -169,7 +169,7 @@ package sΠ:
       ${ inputCode('{ map(dir.ord) })('parallelism, 'rate)('key, '{`)(`}, 'dir)('body)('{ ZIO.sleep(pace) })('{%}, '{/}, '{\})('{`π-elvis`}, '{^}, '{`[]`}) }
 
     /**
-      * linear replication input guard w/ code
+      * modulo replication input guard w/ code
       */
     protected inline def input[T](_t: true)(inline parallelism: Int, inline rate: Rate)(inline key: String, inline `)(`: FiberRef[`)(`], inline dir: `π-$`)(code: T => Task[T])(inline body: `Π-Function1`)
                                            (using inline % : %, inline / : /, inline \ : \)
@@ -177,19 +177,19 @@ package sΠ:
       ${ inputCode('{ map(dir.ord) })('parallelism, 'rate)('key, '{`)(`}, 'dir)('{ code andThen exec })('body)('{ ZIO.unit })('{%}, '{/}, '{\})('{`π-elvis`}, '{^}, '{`[]`}) }
 
     /**
-      * linear replication input guard w/ pace w/ code
+      * modulo replication input guard w/ pace w/ code
       */
     protected inline def input[T](_t: true)(inline pace: Duration, inline parallelism: Int, inline rate: Rate)(inline key: String, inline `)(`: FiberRef[`)(`], inline dir: `π-$`)(code: T => Task[T])(inline body: `Π-Function1`)
                                            (using inline % : %, inline / : /, inline \ : \)
                                            (using inline `π-elvis`: `Π-Map`[String, `Π-Set`[String]], inline ^ : String, inline `[]`: FiberRef[`[]`]): UIO[Unit] =
       ${ inputCode('{ map(dir.ord) })('parallelism, 'rate)('key, '{`)(`}, 'dir)('{ code andThen exec })('body)('{ ZIO.sleep(pace) })('{%}, '{/}, '{\})('{`π-elvis`}, '{^}, '{`[]`}) }
 
-    // π ///////////////////////////////////////////////// linear replication //
+    // π ///////////////////////////////////////////////// modulo replication //
 
-    // LINEAR REPLICATION ///////////////////////////////////////////////// ζ //
+    // MODULO REPLICATION ///////////////////////////////////////////////// ζ //
 
     /**
-      * linear capability replication guard
+      * modulo capability replication guard
       */
     protected inline def capability(_f: false)(inline parallelism: Int, inline rate: Rate)(inline key: String, inline `)(`: FiberRef[`)(`], inline cap: `π-ζ`)(inline body: `Π-Function0`)
                                                (using inline % : %, inline / : /, inline \ : \)
@@ -197,7 +197,7 @@ package sΠ:
       ${ capabilityCode('{ map(cap.ord) })('parallelism, 'rate)('key, '{`)(`}, 'cap)('body)('{ ZIO.unit })('{%}, '{/}, '{\})('{`π-elvis`}, '{^}, '{`[]`}) }
 
     /**
-      * linear capability replication guard w/ pace
+      * modulo capability replication guard w/ pace
       */
     protected inline def capability(_f: false)(inline pace: Duration, inline parallelism: Int, inline rate: Rate)(inline key: String, inline `)(`: FiberRef[`)(`], inline cap: `π-ζ`)(inline body: `Π-Function0`)
                                                (using inline % : %, inline / : /, inline \ : \)
@@ -205,7 +205,7 @@ package sΠ:
       ${ capabilityCode('{ map(cap.ord) })('parallelism, 'rate)('key, '{`)(`}, 'cap)('body)('{ ZIO.sleep(pace) })('{%}, '{/}, '{\})('{`π-elvis`}, '{^}, '{`[]`}) }
 
     /**
-      * linear capability replication guard w/ code
+      * modulo capability replication guard w/ code
       */
     protected inline def capability(_t: true)(inline parallelism: Int, inline rate: Rate)(inline key: String, inline `)(`: FiberRef[`)(`], inline cap: `π-ζ`)(inline code: => Task[Any])(inline body: `Π-Function0`)
                                              (using inline % : %, inline / : /, inline \ : \)
@@ -213,55 +213,55 @@ package sΠ:
       ${ capabilityCode('{ map(cap.ord) })('parallelism, 'rate)('key, '{`)(`}, 'cap)('body)('{ exec(code).unit })('{%}, '{/}, '{\})('{`π-elvis`}, '{^}, '{`[]`}) }
 
     /**
-      * linear capability replication guard w/ pace w/ code
+      * modulo capability replication guard w/ pace w/ code
       */
     protected inline def capability(_t: true)(inline pace: Duration, inline parallelism: Int, inline rate: Rate)(inline key: String, inline `)(`: FiberRef[`)(`], inline cap: `π-ζ`)(inline code: => Task[Any])(inline body: `Π-Function0`)
                                              (using inline % : %, inline / : /, inline \ : \)
                                              (using inline `π-elvis`: `Π-Map`[String, `Π-Set`[String]], inline ^ : String, inline `[]`: FiberRef[`[]`]): UIO[Unit] =
       ${ capabilityCode('{ map(cap.ord) })('parallelism, 'rate)('key, '{`)(`}, 'cap)('body)('{ exec(code) *> ZIO.sleep(pace) })('{%}, '{/}, '{\})('{`π-elvis`}, '{^}, '{`[]`}) }
 
-    // ζ ///////////////////////////////////////////////// linear replication //
+    // ζ ///////////////////////////////////////////////// modulo replication //
 
   }
 
 
   trait τ:
 
-    protected val `new {}` = new {}
+    protected val `None {}`: `{}` = None
 
     import Macros.τ.*
 
     /**
-      * linear replication guard
+      * modulo replication guard
       */
     protected inline def silent(_f: false)(inline parallelism: Int, inline rate: Rate)(inline key: String, inline `)(`: FiberRef[`)(`], inline `π-τ`: Ordʹ)(inline body: `Π-Function0`)
                                           (using inline % : %, inline / : /, inline \ : \)
                                           (using inline `π-elvis`: `Π-Map`[String, `Π-Set`[String]], inline ^ : String, inline `[]`: FiberRef[`[]`]): UIO[Unit] =
-      ${ silentCode('{`new {}`})('parallelism, 'rate)('key, '{`)(`}, '{`π-τ`})('body)('{ ZIO.unit })('{%}, '{/}, '{\})('{`π-elvis`}, '{^}, '{`[]`}) }
+      ${ silentCode('{`None {}`})('parallelism, 'rate)('key, '{`)(`}, '{`π-τ`})('body)('{ ZIO.unit })('{%}, '{/}, '{\})('{`π-elvis`}, '{^}, '{`[]`}) }
 
     /**
-      * linear replication guard w/ pace
+      * modulo replication guard w/ pace
       */
     protected inline def silent(_f: false)(inline pace: Duration, inline parallelism: Int, inline rate: Rate)(inline key: String, inline `)(`: FiberRef[`)(`], inline `π-τ`: Ordʹ)(inline body: `Π-Function0`)
                                           (using inline % : %, inline / : /, inline \ : \)
                                           (using inline `π-elvis`: `Π-Map`[String, `Π-Set`[String]], inline ^ : String, inline `[]`: FiberRef[`[]`]): UIO[Unit] =
-      ${ silentCode('{`new {}`})('parallelism, 'rate)('key, '{`)(`}, '{`π-τ`})('body)('{ ZIO.sleep(pace) })('{%}, '{/}, '{\})('{`π-elvis`}, '{^}, '{`[]`}) }
+      ${ silentCode('{`None {}`})('parallelism, 'rate)('key, '{`)(`}, '{`π-τ`})('body)('{ ZIO.sleep(pace) })('{%}, '{/}, '{\})('{`π-elvis`}, '{^}, '{`[]`}) }
 
     /**
-      * linear replication guard w/ code
+      * modulo replication guard w/ code
       */
     protected inline def silent(_t: true)(inline parallelism: Int, inline rate: Rate)(inline key: String, inline `)(`: FiberRef[`)(`], inline `π-τ`: Ordʹ)(inline code: => Task[Any])(inline body: `Π-Function0`)
                                          (using inline % : %, inline / : /, inline \ : \)
                                          (using inline `π-elvis`: `Π-Map`[String, `Π-Set`[String]], inline ^ : String, inline `[]`: FiberRef[`[]`]): UIO[Unit] =
-      ${ silentCode('{`new {}`})('parallelism, 'rate)('key, '{`)(`}, '{`π-τ`})('body)('{ exec(code).unit })('{%}, '{/}, '{\})('{`π-elvis`}, '{^}, '{`[]`}) }
+      ${ silentCode('{`None {}`})('parallelism, 'rate)('key, '{`)(`}, '{`π-τ`})('body)('{ exec(code).unit })('{%}, '{/}, '{\})('{`π-elvis`}, '{^}, '{`[]`}) }
 
     /**
-      * linear replication guard w/ pace w/ code
+      * modulo replication guard w/ pace w/ code
       */
     protected inline def silent(_t: true)(inline pace: Duration, inline parallelism: Int, inline rate: Rate)(inline key: String, inline `)(`: FiberRef[`)(`], inline `π-τ`: Ordʹ)(inline code: => Task[Any])(inline body: `Π-Function0`)
                                          (using inline % : %, inline / : /, inline \ : \)
                                          (using inline `π-elvis`: `Π-Map`[String, `Π-Set`[String]], inline ^ : String, inline `[]`: FiberRef[`[]`]): UIO[Unit] =
-      ${ silentCode('{`new {}`})('parallelism, 'rate)('key, '{`)(`}, '{`π-τ`})('body)('{ exec(code) *> ZIO.sleep(pace) })('{%}, '{/}, '{\})('{`π-elvis`}, '{^}, '{`[]`}) }
+      ${ silentCode('{`None {}`})('parallelism, 'rate)('key, '{`)(`}, '{`π-τ`})('body)('{ exec(code) *> ZIO.sleep(pace) })('{%}, '{/}, '{\})('{`π-elvis`}, '{^}, '{`[]`}) }
 
 
   object Macros:
@@ -275,95 +275,84 @@ package sΠ:
     object τ:
 
       /**
-        * linear replication guard
+        * modulo replication guard
         */
-      def silentCode(ether: Expr[{}])
+      def silentCode(ether: Expr[`{}`])
                     (parallelism: Expr[Int], rate: Expr[Rate])(key: Expr[String], `)(`: Expr[FiberRef[`)(`]], `π-τ`: Expr[Ordʹ])(body: Expr[`Π-Function0`])
                     (sleep: Expr[UIO[Unit]])
                     (% : Expr[%], / : Expr[/], \ : Expr[\])
                     (`π-elvis`: Expr[`Π-Map`[String, `Π-Set`[String]]],  ^ : Expr[String], `[]`: Expr[FiberRef[`[]`]])
                     (using Quotes): Expr[UIO[Unit]] =
        '{ for
-            linearP  <- Promise.make[Nothing, Boolean]
-            linearCB <- CyclicBarrier.make($parallelism)
-            firstS   <- Semaphore[UIO](1)
-            firstR   <- Ref.make(null: `[]`)
+            moduloCB <- CyclicBarrier.make($parallelism)
+            moduloP  <- Promise.make[Nothing, Boolean]
+            moduloS  <- Semaphore[UIO](0)
+            moduloR  <- Ref.make(null: `[]`)
             unfold    = {
-              def unfold(remaining: Int, prevS: Semaphore[UIO], prevR: Ref[`[]`], ints: List[Ref[Boolean]])(^ : String)(^^ : String): UIO[Unit] =
+              def unfold(remaining: Int)(^ : String)(^^ : String): UIO[Unit] =
                 val first = remaining == $parallelism
                 val last = remaining == 1
-                val intR = ints.head
-                val interrupt = ZIO.collectAllDiscard(ints.map(_.set(true))) *> firstS.release *> ZIO.interrupt
-                for
-                  nextS <- if last then ZIO.succeed(firstS) else Semaphore[UIO](0)
-                  nextR <- if last then ZIO.succeed(firstR) else Ref.make(null: `[]`)
-                  sync   = linearCB.await.exit *> prevS.acquire *> intR.get.flatMap { if _ then nextS.release *> ZIO.interrupt else ZIO.unit }
-                  main   =
-                    for
-                      stop <- if first then ZIO.succeed(false) else linearP.await
-                      _    <- (interrupt.when(last) *> ZIO.interrupt).when(stop)
-                      loop <- ( for
-                                  _        <- exclude($key)(${%})(${`π-elvis`}).when(first)
-                                  continue <- Promise.make[Nothing, Option[<>]].flatMap(Ref.make)
-                                  promise  <- Promise.make[Nothing, Option[<>]]
-                                  _        <- promise.succeed(None).unless(first)
-                                  `)(`     <- ${`)(`}.get
-                                  `][`     <- ${`[]`}.get
-                                  timestamp <- currentTimeMillis.flatMap(Ref.make)
-                                  _        <- ${/}.offer(^ -> $key -> ((promise -> continue, `)(` -> ${`π-τ`}, timestamp), ($ether, None, $rate, `][`)))
-                                  opt      <- promise.await
-                                  _        <- (linearP.succeed(opt eq None) *> (interrupt.when(last) *> ZIO.interrupt).when(opt eq None)).when(first)
-                                yield {
-                                  def loop(enabled: Boolean = first)
-                                          (timeset: UIO[Unit] = currentTimeMillis.flatMap(timestamp.set)): UIO[Unit] =
-                                    for
-                                      _   <- sync
-                                      _   <- timeset
-                                      _   <- ${\} {
-                                        prevR.get.flatMap { s =>
-                                          ${%}.update { m =>
-                                            val it = m(^ + $key).asInstanceOf[(Boolean, +)]._2
-                                            if s eq null
-                                            then
-                                              m + (^ + $key -> (true, it))
-                                            else
-                                              m + (^ + $key -> (true, it.copy(_2 = it._2.copy(_4 = s))))
-                                          }
+                val main =
+                  for
+                    _    <- (moduloCB.await.exit *> ZIO.interrupt).whenZIO(moduloP.await).unless(first)
+                    loop <- ( for
+                                _        <- exclude($key)(${%})(${`π-elvis`}).when(first)
+                                continue <- Promise.make[Nothing, Option[<>]].flatMap(Ref.make)
+                                promise  <- Promise.make[Nothing, Option[<>]]
+                                _        <- promise.succeed(None).unless(first)
+                                `)(`     <- ${`)(`}.get
+                                `][`     <- ${`[]`}.get
+                                timestamp <- currentTimeMillis.flatMap(Ref.make)
+                                _        <- ${/}.offer(^ -> $key -> ((promise -> continue, `)(` -> ${`π-τ`}, timestamp), ($ether, None, $rate, `][`)))
+                                opt      <- promise.await
+                                _        <- (moduloP.succeed(opt eq None) *> (moduloCB.await.exit *> ZIO.interrupt).when(opt eq None)).when(first)
+                              yield {
+                                def loop(enabled: Boolean = first)
+                                        (timeset: UIO[Unit] = currentTimeMillis.flatMap(timestamp.set)): UIO[Unit] =
+                                  for
+                                    _   <- moduloS.acquire.unless(enabled)
+                                    _   <- timeset
+                                    _   <- ${\} {
+                                      moduloR.get.flatMap { s =>
+                                        ${%}.update { m =>
+                                          val it = m(^ + $key).asInstanceOf[(Boolean, +)]._2
+                                          if s eq null
+                                          then
+                                            m + (^ + $key -> (true, it))
+                                          else
+                                            m + (^ + $key -> (true, it.copy(_2 = it._2.copy(_4 = s))))
                                         }
-                                      }.unless(enabled)
-                                      opt <- continue.get.flatMap(_.await)
-                                      _   <- ((linearCB.await.exit *> interrupt).when(last) *> nextS.release *> sync).when(opt eq None)
-                                      _   <- Promise.make[Nothing, Option[<>]].flatMap(continue.set)
-                                      (_, b,
-                                       f, _,
-                                       s)  = opt.get
-                                      _   <- b.await.exit
-                                      _   <- f.join
-                                      _   <- $sleep
-                                      _   <- nextR.set(s).unless(s.isEmpty)
-                                      _   <- nextS.release
-                                      _   <- ${`[]`}.set(s)
-                                      _   <- $body()(using ^^).exit
-                                      _   <- loop(false)()
-                                    yield ()
-                                  loop()(ZIO.unit)
-                                }
-                              )
-                      _    <- loop
-                    yield
-                      ()
-                  intR  <- Ref.make(false)
-                  _     <- if last
-                           then main
-                           else ZIO.scoped(main.forkScoped *> Random.nextUUID.map(_.toString).flatMap(unfold(remaining - 1, nextS, nextR, intR :: ints)(^^)))
-                yield
-                  ()
+                                      }
+                                    }.unless(enabled)
+                                    opt <- continue.get.flatMap(_.await)
+                                    _   <- (moduloS.release *> moduloCB.await.exit *> ZIO.interrupt).when(opt eq None)
+                                    _   <- Promise.make[Nothing, Option[<>]].flatMap(continue.set)
+                                    (_, b,
+                                     f, _,
+                                     s)  = opt.get
+                                    _   <- b.await.exit
+                                    _   <- f.join
+                                    _   <- $sleep
+                                    _   <- moduloR.set(s).unless(s.isEmpty)
+                                    _   <- moduloS.release
+                                    _   <- ${`[]`}.set(s)
+                                    _   <- $body()(using ^^).exit
+                                    _   <- loop(false)()
+                                  yield ()
+                                loop()(ZIO.unit)
+                              }
+                            )
+                    _    <- loop
+                  yield
+                    ()
+                if last
+                then main
+                else ZIO.scoped(main.forkScoped *> Random.nextUUID.map(_.toString).flatMap(unfold(remaining - 1)(^^)))
               unfold
             }
-            intR     <- Ref.make(false)
             _        <- if $parallelism == 1
-                        then unfold($parallelism, firstS, firstR, intR :: Nil)(${^})(${^}).exit
-                        else Random.nextUUID.map(_.toString).flatMap(unfold($parallelism, firstS, firstR, intR :: Nil)(${^})(_).exit)
+                        then unfold($parallelism)(${^})(${^}).exit
+                        else Random.nextUUID.map(_.toString).flatMap(unfold($parallelism)(${^})(_).exit)
           yield
             ()
         }
@@ -372,130 +361,26 @@ package sΠ:
     object `(ν)`:
 
       /**
-        * linear replication bound output guard
+        * modulo replication bound output guard
         */
-      def outputCode(ether: Expr[{}])
+      def outputCode(ether: Expr[`{}`])
                     (parallelism: Expr[Int], rate: Expr[Rate])(key: Expr[String], `)(`: Expr[FiberRef[`)(`]], dir: Expr[`π-$`])(body: Expr[`Π-Function1`])
                     (sleep: Expr[UIO[Unit]])
                     (% : Expr[%], / : Expr[/], \ : Expr[\])
                     (`π-elvis`: Expr[`Π-Map`[String, `Π-Set`[String]]],  ^ : Expr[String], `[]`: Expr[FiberRef[`[]`]])
                     (using Quotes): Expr[UIO[Unit]] =
        '{ for
-            linearP  <- Promise.make[Nothing, Boolean]
-            linearCB <- CyclicBarrier.make($parallelism)
-            firstS   <- Semaphore[UIO](1)
-            firstR   <- Ref.make(null: `[]`)
+            moduloCB <- CyclicBarrier.make($parallelism)
+            moduloP  <- Promise.make[Nothing, Boolean]
+            moduloS  <- Semaphore[UIO](0)
+            moduloR  <- Ref.make(null: `[]`)
             unfold    = {
-              def unfold(remaining: Int, prevS: Semaphore[UIO], prevR: Ref[`[]`], ints: List[Ref[Boolean]])(^ : String)(^^ : String): UIO[Unit] =
+              def unfold(remaining: Int)(^ : String)(^^ : String): UIO[Unit] =
                 val first = remaining == $parallelism
                 val last = remaining == 1
-                val intR = ints.head
-                val interrupt = ZIO.collectAllDiscard(ints.map(_.set(true))) *> firstS.release *> ZIO.interrupt
-                for
-                  nextS <- if last then ZIO.succeed(firstS) else Semaphore[UIO](0)
-                  nextR <- if last then ZIO.succeed(firstR) else Ref.make(null: `[]`)
-                  sync   = linearCB.await.exit *> prevS.acquire *> intR.get.flatMap { if _ then nextS.release *> ZIO.interrupt else ZIO.unit }
-                  main   =
-                    for
-                      stop <- if first then ZIO.succeed(false) else linearP.await
-                      _    <- (interrupt.when(last) *> ZIO.interrupt).when(stop)
-                      loop <- ( for
-                                  _        <- exclude($key)(${%})(${`π-elvis`}).when(first)
-                                  continue <- Promise.make[Nothing, Option[<>]].flatMap(Ref.make)
-                                  promise  <- Promise.make[Nothing, Option[<>]]
-                                  _        <- promise.succeed(None).unless(first)
-                                  `)(`     <- ${`)(`}.get
-                                  `][`     <- ${`[]`}.get
-                                  timestamp <- currentTimeMillis.flatMap(Ref.make)
-                                  _        <- ${/}.offer(^ -> $key -> ((promise -> continue, `)(` -> $dir, timestamp), ($ether, Some(Left(())), $rate, `][`)))
-                                  opt      <- promise.await
-                                  _        <- (linearP.succeed(opt eq None) *> (interrupt.when(last) *> ZIO.interrupt).when(opt eq None)).when(first)
-                                yield {
-                                  def loop(enabled: Boolean = first)
-                                          (timeset: UIO[Unit] = currentTimeMillis.flatMap(timestamp.set)): UIO[Unit] =
-                                    for
-                                      _   <- sync
-                                      _   <- timeset
-                                      _   <- ${\} {
-                                        prevR.get.flatMap { s =>
-                                          ${%}.update { m =>
-                                            val it = m(^ + $key).asInstanceOf[(Boolean, +)]._2
-                                            if s eq null
-                                            then
-                                              m + (^ + $key -> (true, it))
-                                            else
-                                              m + (^ + $key -> (true, it.copy(_2 = it._2.copy(_4 = s))))
-                                          }
-                                        }
-                                      }.unless(enabled)
-                                      opt <- continue.get.flatMap(_.await)
-                                      _   <- ((linearCB.await.exit *> interrupt).when(last) *> nextS.release *> sync).when(opt eq None)
-                                      _   <- Promise.make[Nothing, Option[<>]].flatMap(continue.set)
-                                      (_, b,
-                                       f, i,
-                                       s)  = opt.get
-                                      n   <- ν
-                                      _   <- i.set(n)
-                                      _   <- b.await.exit
-                                      _   <- f.join
-                                      _   <- $sleep
-                                      _   <- nextR.set(s).unless(s.isEmpty)
-                                      _   <- nextS.release
-                                      _   <- ${`[]`}.set(s)
-                                      _   <- $body(n)(using ^^).exit
-                                      _   <- loop(false)()
-                                    yield ()
-                                  loop()(ZIO.unit)
-                                }
-                              )
-                      _    <- loop
-                    yield
-                      ()
-                  intR  <- Ref.make(false)
-                  _     <- if last
-                           then main
-                           else ZIO.scoped(main.forkScoped *> Random.nextUUID.map(_.toString).flatMap(unfold(remaining - 1, nextS, nextR, intR :: ints)(^^)))
-                yield
-                  ()
-              unfold
-            }
-            intR     <- Ref.make(false)
-            _        <- if $parallelism == 1
-                        then unfold($parallelism, firstS, firstR, intR :: Nil)(${^})(${^}).exit
-                        else Random.nextUUID.map(_.toString).flatMap(unfold($parallelism, firstS, firstR, intR :: Nil)(${^})(_).exit)
-          yield
-            ()
-        }
-
-
-    /**
-      * linear constant replication output guard
-      */
-    def outputCode(ether: Expr[{}])
-                  (parallelism: Expr[Int], rate: Expr[Rate], value: Expr[`()`])(key: Expr[String], `)(`: Expr[FiberRef[`)(`]], dir: Expr[`π-$`])(body: Expr[`Π-Function0`])
-                  (sleep: Expr[UIO[Unit]])
-                  (% : Expr[%], / : Expr[/], \ : Expr[\])
-                  (`π-elvis`: Expr[`Π-Map`[String, `Π-Set`[String]]],  ^ : Expr[String], `[]`: Expr[FiberRef[`[]`]])
-                  (using Quotes): Expr[UIO[Unit]] =
-     '{ for
-          linearP  <- Promise.make[Nothing, Boolean]
-          linearCB <- CyclicBarrier.make($parallelism)
-          firstS   <- Semaphore[UIO](1)
-          firstR   <- Ref.make(null: `[]`)
-          unfold    = {
-            def unfold(remaining: Int, prevS: Semaphore[UIO], prevR: Ref[`[]`], ints: List[Ref[Boolean]])(^ : String)(^^ : String): UIO[Unit] =
-              val first = remaining == $parallelism
-              val last = remaining == 1
-              val intR = ints.head
-              val interrupt = ZIO.collectAllDiscard(ints.map(_.set(true))) *> firstS.release *> ZIO.interrupt
-              for
-                nextS <- if last then ZIO.succeed(firstS) else Semaphore[UIO](0)
-                nextR <- if last then ZIO.succeed(firstR) else Ref.make(null: `[]`)
-                sync   = linearCB.await.exit *> prevS.acquire *> intR.get.flatMap { if _ then nextS.release *> ZIO.interrupt else ZIO.unit }
-                main   =
+                val main =
                   for
-                    stop <- if first then ZIO.succeed(false) else linearP.await
-                    _    <- (interrupt.when(last) *> ZIO.interrupt).when(stop)
+                    _    <- (moduloCB.await.exit *> ZIO.interrupt).whenZIO(moduloP.await).unless(first)
                     loop <- ( for
                                 _        <- exclude($key)(${%})(${`π-elvis`}).when(first)
                                 continue <- Promise.make[Nothing, Option[<>]].flatMap(Ref.make)
@@ -506,15 +391,15 @@ package sΠ:
                                 timestamp <- currentTimeMillis.flatMap(Ref.make)
                                 _        <- ${/}.offer(^ -> $key -> ((promise -> continue, `)(` -> $dir, timestamp), ($ether, Some(Left(())), $rate, `][`)))
                                 opt      <- promise.await
-                                _        <- (linearP.succeed(opt eq None) *> (interrupt.when(last) *> ZIO.interrupt).when(opt eq None)).when(first)
+                                _        <- (moduloP.succeed(opt eq None) *> (moduloCB.await.exit *> ZIO.interrupt).when(opt eq None)).when(first)
                               yield {
                                 def loop(enabled: Boolean = first)
                                         (timeset: UIO[Unit] = currentTimeMillis.flatMap(timestamp.set)): UIO[Unit] =
                                   for
-                                    _   <- sync
+                                    _   <- moduloS.acquire.unless(enabled)
                                     _   <- timeset
                                     _   <- ${\} {
-                                      prevR.get.flatMap { s =>
+                                      moduloR.get.flatMap { s =>
                                         ${%}.update { m =>
                                           val it = m(^ + $key).asInstanceOf[(Boolean, +)]._2
                                           if s eq null
@@ -526,19 +411,20 @@ package sΠ:
                                       }
                                     }.unless(enabled)
                                     opt <- continue.get.flatMap(_.await)
-                                    _   <- ((linearCB.await.exit *> interrupt).when(last) *> nextS.release *> sync).when(opt eq None)
+                                    _   <- (moduloS.release *> moduloCB.await.exit *> ZIO.interrupt).when(opt eq None)
                                     _   <- Promise.make[Nothing, Option[<>]].flatMap(continue.set)
                                     (_, b,
                                      f, i,
                                      s)  = opt.get
-                                    _   <- i.set($value)
+                                    n   <- ν
+                                    _   <- i.set(n)
                                     _   <- b.await.exit
                                     _   <- f.join
                                     _   <- $sleep
-                                    _   <- nextR.set(s).unless(s.isEmpty)
-                                    _   <- nextS.release
+                                    _   <- moduloR.set(s).unless(s.isEmpty)
+                                    _   <- moduloS.release
                                     _   <- ${`[]`}.set(s)
-                                    _   <- $body()(using ^^).exit
+                                    _   <- $body(n)(using ^^).exit
                                     _   <- loop(false)()
                                   yield ()
                                 loop()(ZIO.unit)
@@ -547,18 +433,99 @@ package sΠ:
                     _    <- loop
                   yield
                     ()
-                intR  <- Ref.make(false)
-                _     <- if last
-                         then main
-                         else ZIO.scoped(main.forkScoped *> Random.nextUUID.map(_.toString).flatMap(unfold(remaining - 1, nextS, nextR, intR :: ints)(^^)))
-              yield
-                ()
+                if last
+                then main
+                else ZIO.scoped(main.forkScoped *> Random.nextUUID.map(_.toString).flatMap(unfold(remaining - 1)(^^)))
+              unfold
+            }
+            _        <- if $parallelism == 1
+                        then unfold($parallelism)(${^})(${^}).exit
+                        else Random.nextUUID.map(_.toString).flatMap(unfold($parallelism)(${^})(_).exit)
+          yield
+            ()
+        }
+
+
+    /**
+      * modulo constant replication output guard
+      */
+    def outputCode(ether: Expr[`{}`])
+                  (parallelism: Expr[Int], rate: Expr[Rate], value: Expr[`()`])(key: Expr[String], `)(`: Expr[FiberRef[`)(`]], dir: Expr[`π-$`])(body: Expr[`Π-Function0`])
+                  (sleep: Expr[UIO[Unit]])
+                  (% : Expr[%], / : Expr[/], \ : Expr[\])
+                  (`π-elvis`: Expr[`Π-Map`[String, `Π-Set`[String]]],  ^ : Expr[String], `[]`: Expr[FiberRef[`[]`]])
+                  (using Quotes): Expr[UIO[Unit]] =
+     '{ for
+          moduloCB <- CyclicBarrier.make($parallelism)
+          moduloP  <- Promise.make[Nothing, Boolean]
+          moduloS  <- Semaphore[UIO](0)
+          moduloR  <- Ref.make(null: `[]`)
+          unfold    = {
+            def unfold(remaining: Int)(^ : String)(^^ : String): UIO[Unit] =
+              val first = remaining == $parallelism
+              val last = remaining == 1
+              val main =
+                for
+                  _    <- (moduloCB.await.exit *> ZIO.interrupt).whenZIO(moduloP.await).unless(first)
+                  loop <- ( for
+                              _        <- exclude($key)(${%})(${`π-elvis`}).when(first)
+                              continue <- Promise.make[Nothing, Option[<>]].flatMap(Ref.make)
+                              promise  <- Promise.make[Nothing, Option[<>]]
+                              _        <- promise.succeed(None).unless(first)
+                              `)(`     <- ${`)(`}.get
+                              `][`     <- ${`[]`}.get
+                              timestamp <- currentTimeMillis.flatMap(Ref.make)
+                              _        <- ${/}.offer(^ -> $key -> ((promise -> continue, `)(` -> $dir, timestamp), ($ether, Some(Left(())), $rate, `][`)))
+                              opt      <- promise.await
+                              _        <- (moduloP.succeed(opt eq None) *> (moduloCB.await.exit *> ZIO.interrupt).when(opt eq None)).when(first)
+                            yield {
+                              def loop(enabled: Boolean = first)
+                                      (timeset: UIO[Unit] = currentTimeMillis.flatMap(timestamp.set)): UIO[Unit] =
+                                for
+                                  _   <- moduloS.acquire.unless(enabled)
+                                  _   <- timeset
+                                  _   <- ${\} {
+                                    moduloR.get.flatMap { s =>
+                                      ${%}.update { m =>
+                                        val it = m(^ + $key).asInstanceOf[(Boolean, +)]._2
+                                        if s eq null
+                                        then
+                                          m + (^ + $key -> (true, it))
+                                        else
+                                          m + (^ + $key -> (true, it.copy(_2 = it._2.copy(_4 = s))))
+                                      }
+                                    }
+                                  }.unless(enabled)
+                                  opt <- continue.get.flatMap(_.await)
+                                  _   <- (moduloS.release *> moduloCB.await.exit *> ZIO.interrupt).when(opt eq None)
+                                  _   <- Promise.make[Nothing, Option[<>]].flatMap(continue.set)
+                                  (_, b,
+                                   f, i,
+                                   s)  = opt.get
+                                  _   <- i.set($value)
+                                  _   <- b.await.exit
+                                  _   <- f.join
+                                  _   <- $sleep
+                                  _   <- moduloR.set(s).unless(s.isEmpty)
+                                  _   <- moduloS.release
+                                  _   <- ${`[]`}.set(s)
+                                  _   <- $body()(using ^^).exit
+                                  _   <- loop(false)()
+                                yield ()
+                              loop()(ZIO.unit)
+                            }
+                          )
+                  _    <- loop
+                yield
+                  ()
+              if last
+              then main
+              else ZIO.scoped(main.forkScoped *> Random.nextUUID.map(_.toString).flatMap(unfold(remaining - 1)(^^)))
             unfold
           }
-          intR     <- Ref.make(false)
           _        <- if $parallelism == 1
-                      then unfold($parallelism, firstS, firstR, intR :: Nil)(${^})(${^}).exit
-                      else Random.nextUUID.map(_.toString).flatMap(unfold($parallelism, firstS, firstR, intR :: Nil)(${^})(_).exit)
+                      then unfold($parallelism)(${^})(${^}).exit
+                      else Random.nextUUID.map(_.toString).flatMap(unfold($parallelism)(${^})(_).exit)
         yield
           ()
       }
@@ -567,149 +534,45 @@ package sΠ:
     object `(*)`:
 
       /**
-        * linear variable replication output guard
+        * modulo variable replication output guard
         */
-      def outputCode[S](ether: Expr[{}])
+      def outputCode[S](ether: Expr[`{}`])
                        (parallelism: Expr[Int], rate: Expr[Rate], value: Expr[() => Task[S]])(key: Expr[String], `)(`: Expr[FiberRef[`)(`]], dir: Expr[`π-$`])(body: Expr[`Π-Function0`])
                        (sleep: Expr[UIO[Unit]])
                        (% : Expr[%], / : Expr[/], \ : Expr[\])
                        (`π-elvis`: Expr[`Π-Map`[String, `Π-Set`[String]]],  ^ : Expr[String], `[]`: Expr[FiberRef[`[]`]])
                        (using Type[S], Quotes): Expr[UIO[Unit]] =
        '{ for
-            linearP  <- Promise.make[Nothing, Boolean]
-            linearCB <- CyclicBarrier.make($parallelism)
-            firstS   <- Semaphore[UIO](1)
-            firstR   <- Ref.make(null: `[]`)
+            moduloCB <- CyclicBarrier.make($parallelism)
+            moduloP  <- Promise.make[Nothing, Boolean]
+            moduloS  <- Semaphore[UIO](0)
+            moduloR  <- Ref.make(null: `[]`)
             unfold    = {
-              def unfold(remaining: Int, prevS: Semaphore[UIO], prevR: Ref[`[]`], ints: List[Ref[Boolean]])(^ : String)(^^ : String): UIO[Unit] =
+              def unfold(remaining: Int)(^ : String)(^^ : String): UIO[Unit] =
                 val first = remaining == $parallelism
                 val last = remaining == 1
-                val intR = ints.head
-                val interrupt = ZIO.collectAllDiscard(ints.map(_.set(true))) *> firstS.release *> ZIO.interrupt
-                for
-                  nextS <- if last then ZIO.succeed(firstS) else Semaphore[UIO](0)
-                  nextR <- if last then ZIO.succeed(firstR) else Ref.make(null: `[]`)
-                  sync   = linearCB.await.exit *> prevS.acquire *> intR.get.flatMap { if _ then nextS.release *> ZIO.interrupt else ZIO.unit }
-                  main   =
-                    for
-                      stop <- if first then ZIO.succeed(false) else linearP.await
-                      _    <- (interrupt.when(last) *> ZIO.interrupt).when(stop)
-                      loop <- ( for
-                                  _        <- exclude($key)(${%})(${`π-elvis`}).when(first)
-                                  continue <- Promise.make[Nothing, Option[<>]].flatMap(Ref.make)
-                                  promise  <- Promise.make[Nothing, Option[<>]]
-                                  _        <- promise.succeed(None).unless(first)
-                                  `)(`     <- ${`)(`}.get
-                                  `][`     <- ${`[]`}.get
-                                  timestamp <- currentTimeMillis.flatMap(Ref.make)
-                                  _        <- ${/}.offer(^ -> $key -> ((promise -> continue, `)(` -> $dir, timestamp), ($ether, Some(Left(())), $rate, `][`)))
-                                  opt      <- promise.await
-                                  _        <- (linearP.succeed(opt eq None) *> (interrupt.when(last) *> ZIO.interrupt).when(opt eq None)).when(first)
-                                yield {
-                                  def loop(enabled: Boolean = first)
-                                          (timeset: UIO[Unit] = currentTimeMillis.flatMap(timestamp.set)): UIO[Unit] =
-                                    for
-                                      _   <- sync
-                                      _   <- timeset
-                                      _   <- ${\} {
-                                        prevR.get.flatMap { s =>
-                                          ${%}.update { m =>
-                                            val it = m(^ + $key).asInstanceOf[(Boolean, +)]._2
-                                            if s eq null
-                                            then
-                                              m + (^ + $key -> (true, it))
-                                            else
-                                              m + (^ + $key -> (true, it.copy(_2 = it._2.copy(_4 = s))))
-                                          }
-                                        }
-                                      }.unless(enabled)
-                                      opt <- continue.get.flatMap(_.await)
-                                      _   <- ((linearCB.await.exit *> interrupt).when(last) *> nextS.release *> sync).when(opt eq None)
-                                      _   <- Promise.make[Nothing, Option[<>]].flatMap(continue.set)
-                                      (_, b,
-                                       f, i,
-                                       s)  = opt.get
-                                      _   <- $value().map(new `()`(_)).flatMap(i.set)
-                                      _   <- b.await.exit
-                                      _   <- f.join
-                                      _   <- $sleep
-                                      _   <- nextR.set(s).unless(s.isEmpty)
-                                      _   <- nextS.release
-                                      _   <- ${`[]`}.set(s)
-                                      _   <- $body()(using ^^).exit
-                                      _   <- loop(false)()
-                                    yield ()
-                                  loop()(ZIO.unit)
-                                }
-                              )
-                      _    <- loop
-                    yield
-                      ()
-                  intR  <- Ref.make(false)
-                  _     <- if last
-                           then main
-                           else ZIO.scoped(main.forkScoped *> Random.nextUUID.map(_.toString).flatMap(unfold(remaining - 1, nextS, nextR, intR :: ints)(^^)))
-                yield
-                  ()
-              unfold
-            }
-            intR     <- Ref.make(false)
-            _        <- if $parallelism == 1
-                        then unfold($parallelism, firstS, firstR, intR :: Nil)(${^})(${^}).exit
-                        else Random.nextUUID.map(_.toString).flatMap(unfold($parallelism, firstS, firstR, intR :: Nil)(${^})(_).exit)
-          yield
-            ()
-        }
-
-
-    /**
-      * linear replication input guard
-      */
-    def inputCode(ether: Expr[{}])
-                 (parallelism: Expr[Int], rate: Expr[Rate])(key: Expr[String], `)(`: Expr[FiberRef[`)(`]], dir: Expr[`π-$`])(body: Expr[`Π-Function1`])
-                 (sleep: Expr[UIO[Unit]])
-                 (% : Expr[%], / : Expr[/], \ : Expr[\])
-                 (`π-elvis`: Expr[`Π-Map`[String, `Π-Set`[String]]],  ^ : Expr[String], `[]`: Expr[FiberRef[`[]`]])
-                 (using Quotes): Expr[UIO[Unit]] =
-     '{ for
-          linearP  <- Promise.make[Nothing, Boolean]
-          linearCB <- CyclicBarrier.make($parallelism)
-          firstS   <- Semaphore[UIO](1)
-          firstR   <- Ref.make(null: `[]`)
-          unfold    = {
-            def unfold(remaining: Int, prevS: Semaphore[UIO], prevR: Ref[`[]`], ints: List[Ref[Boolean]])(^ : String)(^^ : String): UIO[Unit] =
-              val first = remaining == $parallelism
-              val last = remaining == 1
-              val intR = ints.head
-              val interrupt = ZIO.collectAllDiscard(ints.map(_.set(true))) *> firstS.release *> ZIO.interrupt
-              for
-                nextS <- if last then ZIO.succeed(firstS) else Semaphore[UIO](0)
-                nextR <- if last then ZIO.succeed(firstR) else Ref.make(null: `[]`)
-                sync   = linearCB.await.exit *> prevS.acquire *> intR.get.flatMap { if _ then nextS.release *> ZIO.interrupt else ZIO.unit }
-                main   =
+                val main =
                   for
-                    stop <- if first then ZIO.succeed(false) else linearP.await
-                    _    <- (interrupt.when(last) *> ZIO.interrupt).when(stop)
+                    _    <- (moduloCB.await.exit *> ZIO.interrupt).whenZIO(moduloP.await).unless(first)
                     loop <- ( for
                                 _        <- exclude($key)(${%})(${`π-elvis`}).when(first)
                                 continue <- Promise.make[Nothing, Option[<>]].flatMap(Ref.make)
                                 promise  <- Promise.make[Nothing, Option[<>]]
                                 _        <- promise.succeed(None).unless(first)
-                                result   <- Ref.make(`null`)
                                 `)(`     <- ${`)(`}.get
                                 `][`     <- ${`[]`}.get
                                 timestamp <- currentTimeMillis.flatMap(Ref.make)
-                                _        <- ${/}.offer(^ -> $key -> ((promise -> continue, `)(` -> $dir, timestamp), ($ether, Some(Right(result)), $rate, `][`)))
+                                _        <- ${/}.offer(^ -> $key -> ((promise -> continue, `)(` -> $dir, timestamp), ($ether, Some(Left(())), $rate, `][`)))
                                 opt      <- promise.await
-                                _        <- (linearP.succeed(opt eq None) *> (interrupt.when(last) *> ZIO.interrupt).when(opt eq None)).when(first)
+                                _        <- (moduloP.succeed(opt eq None) *> (moduloCB.await.exit *> ZIO.interrupt).when(opt eq None)).when(first)
                               yield {
                                 def loop(enabled: Boolean = first)
                                         (timeset: UIO[Unit] = currentTimeMillis.flatMap(timestamp.set)): UIO[Unit] =
                                   for
-                                    _   <- sync
+                                    _   <- moduloS.acquire.unless(enabled)
                                     _   <- timeset
                                     _   <- ${\} {
-                                      prevR.get.flatMap { s =>
+                                      moduloR.get.flatMap { s =>
                                         ${%}.update { m =>
                                           val it = m(^ + $key).asInstanceOf[(Boolean, +)]._2
                                           if s eq null
@@ -721,208 +584,17 @@ package sΠ:
                                       }
                                     }.unless(enabled)
                                     opt <- continue.get.flatMap(_.await)
-                                    _   <- ((linearCB.await.exit *> interrupt).when(last) *> nextS.release *> sync).when(opt eq None)
+                                    _   <- (moduloS.release *> moduloCB.await.exit *> ZIO.interrupt).when(opt eq None)
                                     _   <- Promise.make[Nothing, Option[<>]].flatMap(continue.set)
                                     (_, b,
-                                     f, _,
+                                     f, i,
                                      s)  = opt.get
-                                    _   <- b.await.exit
-                                    _   <- f.join
-                                    n   <- result.get
-                                    _   <- $sleep
-                                    _   <- nextR.set(s).unless(s.isEmpty)
-                                    _   <- nextS.release
-                                    _   <- ${`[]`}.set(s)
-                                    _   <- $body(n)(using ^^).exit
-                                    _   <- loop(false)()
-                                  yield ()
-                                loop()(ZIO.unit)
-                              }
-                            )
-                    _    <- loop
-                  yield
-                    ()
-                intR  <- Ref.make(false)
-                _     <- if last
-                         then main
-                         else ZIO.scoped(main.forkScoped *> Random.nextUUID.map(_.toString).flatMap(unfold(remaining - 1, nextS, nextR, intR :: ints)(^^)))
-              yield
-                ()
-            unfold
-          }
-          intR     <- Ref.make(false)
-          _        <- if $parallelism == 1
-                      then unfold($parallelism, firstS, firstR, intR :: Nil)(${^})(${^}).exit
-                      else Random.nextUUID.map(_.toString).flatMap(unfold($parallelism, firstS, firstR, intR :: Nil)(${^})(_).exit)
-        yield
-          ()
-      }
-
-    /**
-      * linear replication input guard w/ code
-      */
-    def inputCode[T](ether: Expr[{}])
-                    (parallelism: Expr[Int], rate: Expr[Rate])(key: Expr[String], `)(`: Expr[FiberRef[`)(`]], dir: Expr[`π-$`])(code: Expr[T => Task[T]])(body: Expr[`Π-Function1`])
-                    (sleep: Expr[UIO[Unit]])
-                    (% : Expr[%], / : Expr[/], \ : Expr[\])
-                    (`π-elvis`: Expr[`Π-Map`[String, `Π-Set`[String]]],  ^ : Expr[String], `[]`: Expr[FiberRef[`[]`]])
-                    (using Type[T], Quotes): Expr[UIO[Unit]] =
-     '{ for
-          linearP  <- Promise.make[Nothing, Boolean]
-          linearCB <- CyclicBarrier.make($parallelism)
-          firstS   <- Semaphore[UIO](1)
-          firstR   <- Ref.make(null: `[]`)
-          unfold    = {
-            def unfold(remaining: Int, prevS: Semaphore[UIO], prevR: Ref[`[]`], ints: List[Ref[Boolean]])(^ : String)(^^ : String): UIO[Unit] =
-              val first = remaining == $parallelism
-              val last = remaining == 1
-              val intR = ints.head
-              val interrupt = ZIO.collectAllDiscard(ints.map(_.set(true))) *> firstS.release *> ZIO.interrupt
-              for
-                nextS <- if last then ZIO.succeed(firstS) else Semaphore[UIO](0)
-                nextR <- if last then ZIO.succeed(firstR) else Ref.make(null: `[]`)
-                sync   = linearCB.await.exit *> prevS.acquire *> intR.get.flatMap { if _ then nextS.release *> ZIO.interrupt else ZIO.unit }
-                main   =
-                  for
-                    stop <- if first then ZIO.succeed(false) else linearP.await
-                    _    <- (interrupt.when(last) *> ZIO.interrupt).when(stop)
-                    loop <- ( for
-                                _        <- exclude($key)(${%})(${`π-elvis`}).when(first)
-                                continue <- Promise.make[Nothing, Option[<>]].flatMap(Ref.make)
-                                promise  <- Promise.make[Nothing, Option[<>]]
-                                _        <- promise.succeed(None).unless(first)
-                                result   <- Ref.make(`null`)
-                                `)(`     <- ${`)(`}.get
-                                `][`     <- ${`[]`}.get
-                                timestamp <- currentTimeMillis.flatMap(Ref.make)
-                                _        <- ${/}.offer(^ -> $key -> ((promise -> continue, `)(` -> $dir, timestamp), ($ether, Some(Right(result)), $rate, `][`)))
-                                opt      <- promise.await
-                                _        <- (linearP.succeed(opt eq None) *> (interrupt.when(last) *> ZIO.interrupt).when(opt eq None)).when(first)
-                              yield {
-                                def loop(enabled: Boolean = first)
-                                        (timeset: UIO[Unit] = currentTimeMillis.flatMap(timestamp.set)): UIO[Unit] =
-                                  for
-                                    _   <- sync
-                                    _   <- timeset
-                                    _   <- ${\} {
-                                      prevR.get.flatMap { s =>
-                                        ${%}.update { m =>
-                                          val it = m(^ + $key).asInstanceOf[(Boolean, +)]._2
-                                          if s eq null
-                                          then
-                                            m + (^ + $key -> (true, it))
-                                          else
-                                            m + (^ + $key -> (true, it.copy(_2 = it._2.copy(_4 = s))))
-                                        }
-                                      }
-                                    }.unless(enabled)
-                                    opt <- continue.get.flatMap(_.await)
-                                    _   <- ((linearCB.await.exit *> interrupt).when(last) *> nextS.release *> sync).when(opt eq None)
-                                    _   <- Promise.make[Nothing, Option[<>]].flatMap(continue.set)
-                                    (_, b,
-                                     f, _,
-                                     s)  = opt.get
-                                    _   <- b.await.exit
-                                    _   <- f.join
-                                    n   <- result.get.map(_.name.asInstanceOf[T]).flatMap($code).map(new `()`(_))
-                                    _   <- $sleep
-                                    _   <- nextR.set(s).unless(s.isEmpty)
-                                    _   <- nextS.release
-                                    _   <- ${`[]`}.set(s)
-                                    _   <- $body(n)(using ^^).exit
-                                    _   <- loop(false)()
-                                  yield ()
-                                loop()(ZIO.unit)
-                              }
-                            )
-                    _    <- loop
-                  yield
-                    ()
-                intR  <- Ref.make(false)
-                _     <- if last
-                         then main
-                         else ZIO.scoped(main.forkScoped *> Random.nextUUID.map(_.toString).flatMap(unfold(remaining - 1, nextS, nextR, intR :: ints)(^^)))
-              yield
-                ()
-            unfold
-          }
-          intR     <- Ref.make(false)
-          _        <- if $parallelism == 1
-                      then unfold($parallelism, firstS, firstR, intR :: Nil)(${^})(${^}).exit
-                      else Random.nextUUID.map(_.toString).flatMap(unfold($parallelism, firstS, firstR, intR :: Nil)(${^})(_).exit)
-        yield
-          ()
-      }
-
-    /**
-      * linear capability replication guard
-      */
-    def capabilityCode(ether: Expr[{}])
-                      (parallelism: Expr[Int], rate: Expr[Rate])(key: Expr[String], `)(`: Expr[FiberRef[`)(`]], cap: Expr[`π-ζ`])(body: Expr[`Π-Function0`])
-                      (sleep: Expr[UIO[Unit]])
-                      (% : Expr[%], / : Expr[/], \ : Expr[\])
-                      (`π-elvis`: Expr[`Π-Map`[String, `Π-Set`[String]]],  ^ : Expr[String], `[]`: Expr[FiberRef[`[]`]])
-                      (using Quotes): Expr[UIO[Unit]] =
-     '{ for
-          linearP  <- Promise.make[Nothing, Boolean]
-          linearCB <- CyclicBarrier.make($parallelism)
-          firstS   <- Semaphore[UIO](1)
-          firstR   <- Ref.make(null: `[]`)
-          unfold    = {
-            def unfold(remaining: Int, prevS: Semaphore[UIO], prevR: Ref[`[]`], ints: List[Ref[Boolean]])(^ : String)(^^ : String): UIO[Unit] =
-              val first = remaining == $parallelism
-              val last = remaining == 1
-              val intR = ints.head
-              val interrupt = ZIO.collectAllDiscard(ints.map(_.set(true))) *> firstS.release *> ZIO.interrupt
-              for
-                nextS <- if last then ZIO.succeed(firstS) else Semaphore[UIO](0)
-                nextR <- if last then ZIO.succeed(firstR) else Ref.make(null: `[]`)
-                sync   = linearCB.await.exit *> prevS.acquire *> intR.get.flatMap { if _ then nextS.release *> ZIO.interrupt else ZIO.unit }
-                main   =
-                  for
-                    stop <- if first then ZIO.succeed(false) else linearP.await
-                    _    <- (interrupt.when(last) *> ZIO.interrupt).when(stop)
-                    loop <- ( for
-                                _        <- exclude($key)(${%})(${`π-elvis`}).when(first)
-                                continue <- Promise.make[Nothing, Option[<>]].flatMap(Ref.make)
-                                promise  <- Promise.make[Nothing, Option[<>]]
-                                _        <- promise.succeed(None).unless(first)
-                                `)(`     <- ${`)(`}.get
-                                `][`     <- ${`[]`}.get
-                                polarity  = $cap == `π-enter` || $cap == `π-exit` || $cap == `π-merge+`
-                                timestamp <- currentTimeMillis.flatMap(Ref.make)
-                                _        <- ${/}.offer(^ -> $key -> ((promise -> continue, `)(` -> $cap, timestamp), ($ether, Some(if polarity then Right(null) else Left(())), $rate, `][`)))
-                                opt      <- promise.await
-                                _        <- (linearP.succeed(opt eq None) *> (interrupt.when(last) *> ZIO.interrupt).when(opt eq None)).when(first)
-                              yield {
-                                def loop(enabled: Boolean = first)
-                                        (timeset: UIO[Unit] = currentTimeMillis.flatMap(timestamp.set)): UIO[Unit] =
-                                  for
-                                    _   <- sync
-                                    _   <- timeset
-                                    _   <- ${\} {
-                                      prevR.get.flatMap { s =>
-                                        ${%}.update { m =>
-                                          val it = m(^ + $key).asInstanceOf[(Boolean, +)]._2
-                                          if s eq null
-                                          then
-                                            m + (^ + $key -> (true, it))
-                                          else
-                                            m + (^ + $key -> (true, it.copy(_2 = it._2.copy(_4 = s))))
-                                        }
-                                      }
-                                    }.unless(enabled)
-                                    opt <- continue.get.flatMap(_.await)
-                                    _   <- ((linearCB.await.exit *> interrupt).when(last) *> nextS.release *> sync).when(opt eq None)
-                                    _   <- Promise.make[Nothing, Option[<>]].flatMap(continue.set)
-                                    (_, b,
-                                     f, _,
-                                     s)  = opt.get
+                                    _   <- $value().map(new `()`(_)).flatMap(i.set)
                                     _   <- b.await.exit
                                     _   <- f.join
                                     _   <- $sleep
-                                    _   <- nextR.set(s).unless(s.isEmpty)
-                                    _   <- nextS.release
+                                    _   <- moduloR.set(s).unless(s.isEmpty)
+                                    _   <- moduloS.release
                                     _   <- ${`[]`}.set(s)
                                     _   <- $body()(using ^^).exit
                                     _   <- loop(false)()
@@ -933,21 +605,269 @@ package sΠ:
                     _    <- loop
                   yield
                     ()
-                intR  <- Ref.make(false)
-                _     <- if last
-                         then main
-                         else ZIO.scoped(main.forkScoped *> Random.nextUUID.map(_.toString).flatMap(unfold(remaining - 1, nextS, nextR, intR :: ints)(^^)))
-              yield
-                ()
+                if last
+                then main
+                else ZIO.scoped(main.forkScoped *> Random.nextUUID.map(_.toString).flatMap(unfold(remaining - 1)(^^)))
+              unfold
+            }
+            _        <- if $parallelism == 1
+                        then unfold($parallelism)(${^})(${^}).exit
+                        else Random.nextUUID.map(_.toString).flatMap(unfold($parallelism)(${^})(_).exit)
+          yield
+            ()
+        }
+
+
+    /**
+      * modulo replication input guard
+      */
+    def inputCode(ether: Expr[`{}`])
+                 (parallelism: Expr[Int], rate: Expr[Rate])(key: Expr[String], `)(`: Expr[FiberRef[`)(`]], dir: Expr[`π-$`])(body: Expr[`Π-Function1`])
+                 (sleep: Expr[UIO[Unit]])
+                 (% : Expr[%], / : Expr[/], \ : Expr[\])
+                 (`π-elvis`: Expr[`Π-Map`[String, `Π-Set`[String]]],  ^ : Expr[String], `[]`: Expr[FiberRef[`[]`]])
+                 (using Quotes): Expr[UIO[Unit]] =
+     '{ for
+          moduloCB <- CyclicBarrier.make($parallelism)
+          moduloP  <- Promise.make[Nothing, Boolean]
+          moduloS  <- Semaphore[UIO](0)
+          moduloR  <- Ref.make(null: `[]`)
+          unfold    = {
+            def unfold(remaining: Int)(^ : String)(^^ : String): UIO[Unit] =
+              val first = remaining == $parallelism
+              val last = remaining == 1
+              val main =
+                for
+                  _    <- (moduloCB.await.exit *> ZIO.interrupt).whenZIO(moduloP.await).unless(first)
+                  loop <- ( for
+                              _        <- exclude($key)(${%})(${`π-elvis`}).when(first)
+                              continue <- Promise.make[Nothing, Option[<>]].flatMap(Ref.make)
+                              promise  <- Promise.make[Nothing, Option[<>]]
+                              _        <- promise.succeed(None).unless(first)
+                              result   <- Ref.make(null.asInstanceOf[`()`])
+                              `)(`     <- ${`)(`}.get
+                              `][`     <- ${`[]`}.get
+                              timestamp <- currentTimeMillis.flatMap(Ref.make)
+                              _        <- ${/}.offer(^ -> $key -> ((promise -> continue, `)(` -> $dir, timestamp), ($ether, Some(Right(result)), $rate, `][`)))
+                              opt      <- promise.await
+                              _        <- (moduloP.succeed(opt eq None) *> (moduloCB.await.exit *> ZIO.interrupt).when(opt eq None)).when(first)
+                            yield {
+                              def loop(enabled: Boolean = first)
+                                      (timeset: UIO[Unit] = currentTimeMillis.flatMap(timestamp.set)): UIO[Unit] =
+                                for
+                                  _   <- moduloS.acquire.unless(enabled)
+                                  _   <- timeset
+                                  _   <- ${\} {
+                                    moduloR.get.flatMap { s =>
+                                      ${%}.update { m =>
+                                        val it = m(^ + $key).asInstanceOf[(Boolean, +)]._2
+                                        if s eq null
+                                        then
+                                          m + (^ + $key -> (true, it))
+                                        else
+                                          m + (^ + $key -> (true, it.copy(_2 = it._2.copy(_4 = s))))
+                                      }
+                                    }
+                                  }.unless(enabled)
+                                  opt <- continue.get.flatMap(_.await)
+                                  _   <- (moduloS.release *> moduloCB.await.exit *> ZIO.interrupt).when(opt eq None)
+                                  _   <- Promise.make[Nothing, Option[<>]].flatMap(continue.set)
+                                  (_, b,
+                                   f, _,
+                                   s)  = opt.get
+                                  _   <- b.await.exit
+                                  _   <- f.join
+                                  n   <- result.get
+                                  _   <- $sleep
+                                  _   <- moduloR.set(s).unless(s.isEmpty)
+                                  _   <- moduloS.release
+                                  _   <- ${`[]`}.set(s)
+                                  _   <- $body(n)(using ^^).exit
+                                  _   <- loop(false)()
+                                yield ()
+                              loop()(ZIO.unit)
+                            }
+                          )
+                  _    <- loop
+                yield
+                  ()
+              if last
+              then main
+              else ZIO.scoped(main.forkScoped *> Random.nextUUID.map(_.toString).flatMap(unfold(remaining - 1)(^^)))
             unfold
           }
-          intR     <- Ref.make(false)
           _        <- if $parallelism == 1
-                      then unfold($parallelism, firstS, firstR, intR :: Nil)(${^})(${^}).exit
-                      else Random.nextUUID.map(_.toString).flatMap(unfold($parallelism, firstS, firstR, intR :: Nil)(${^})(_).exit)
+                      then unfold($parallelism)(${^})(${^}).exit
+                      else Random.nextUUID.map(_.toString).flatMap(unfold($parallelism)(${^})(_).exit)
         yield
           ()
       }
 
-    // duplicated value to avoid cyclic dependencies
-    private val `null` = new `()`(null)
+    /**
+      * modulo replication input guard w/ code
+      */
+    def inputCode[T](ether: Expr[`{}`])
+                    (parallelism: Expr[Int], rate: Expr[Rate])(key: Expr[String], `)(`: Expr[FiberRef[`)(`]], dir: Expr[`π-$`])(code: Expr[T => Task[T]])(body: Expr[`Π-Function1`])
+                    (sleep: Expr[UIO[Unit]])
+                    (% : Expr[%], / : Expr[/], \ : Expr[\])
+                    (`π-elvis`: Expr[`Π-Map`[String, `Π-Set`[String]]],  ^ : Expr[String], `[]`: Expr[FiberRef[`[]`]])
+                    (using Type[T], Quotes): Expr[UIO[Unit]] =
+     '{ for
+          moduloCB <- CyclicBarrier.make($parallelism)
+          moduloP  <- Promise.make[Nothing, Boolean]
+          moduloS  <- Semaphore[UIO](0)
+          moduloR  <- Ref.make(null: `[]`)
+          unfold    = {
+            def unfold(remaining: Int)(^ : String)(^^ : String): UIO[Unit] =
+              val first = remaining == $parallelism
+              val last = remaining == 1
+              val main =
+                for
+                  _    <- (moduloCB.await.exit *> ZIO.interrupt).whenZIO(moduloP.await).unless(first)
+                  loop <- ( for
+                              _        <- exclude($key)(${%})(${`π-elvis`}).when(first)
+                              continue <- Promise.make[Nothing, Option[<>]].flatMap(Ref.make)
+                              promise  <- Promise.make[Nothing, Option[<>]]
+                              _        <- promise.succeed(None).unless(first)
+                              result   <- Ref.make(null.asInstanceOf[`()`])
+                              `)(`     <- ${`)(`}.get
+                              `][`     <- ${`[]`}.get
+                              timestamp <- currentTimeMillis.flatMap(Ref.make)
+                              _        <- ${/}.offer(^ -> $key -> ((promise -> continue, `)(` -> $dir, timestamp), ($ether, Some(Right(result)), $rate, `][`)))
+                              opt      <- promise.await
+                              _        <- (moduloP.succeed(opt eq None) *> (moduloCB.await.exit *> ZIO.interrupt).when(opt eq None)).when(first)
+                            yield {
+                              def loop(enabled: Boolean = first)
+                                      (timeset: UIO[Unit] = currentTimeMillis.flatMap(timestamp.set)): UIO[Unit] =
+                                for
+                                  _   <- moduloS.acquire.unless(enabled)
+                                  _   <- timeset
+                                  _   <- ${\} {
+                                    moduloR.get.flatMap { s =>
+                                      ${%}.update { m =>
+                                        val it = m(^ + $key).asInstanceOf[(Boolean, +)]._2
+                                        if s eq null
+                                        then
+                                          m + (^ + $key -> (true, it))
+                                        else
+                                          m + (^ + $key -> (true, it.copy(_2 = it._2.copy(_4 = s))))
+                                      }
+                                    }
+                                  }.unless(enabled)
+                                  opt <- continue.get.flatMap(_.await)
+                                  _   <- (moduloS.release *> moduloCB.await.exit *> ZIO.interrupt).when(opt eq None)
+                                  _   <- Promise.make[Nothing, Option[<>]].flatMap(continue.set)
+                                  (_, b,
+                                   f, _,
+                                   s)  = opt.get
+                                  _   <- b.await.exit
+                                  _   <- f.join
+                                  n   <- result.get.map(_.name.asInstanceOf[T]).flatMap($code).map(new `()`(_))
+                                  _   <- $sleep
+                                  _   <- moduloR.set(s).unless(s.isEmpty)
+                                  _   <- moduloS.release
+                                  _   <- ${`[]`}.set(s)
+                                  _   <- $body(n)(using ^^).exit
+                                  _   <- loop(false)()
+                                yield ()
+                              loop()(ZIO.unit)
+                            }
+                          )
+                  _    <- loop
+                yield
+                  ()
+              if last
+              then main
+              else ZIO.scoped(main.forkScoped *> Random.nextUUID.map(_.toString).flatMap(unfold(remaining - 1)(^^)))
+            unfold
+          }
+          _        <- if $parallelism == 1
+                      then unfold($parallelism)(${^})(${^}).exit
+                      else Random.nextUUID.map(_.toString).flatMap(unfold($parallelism)(${^})(_).exit)
+        yield
+          ()
+      }
+
+    /**
+      * modulo capability replication guard
+      */
+    def capabilityCode(ether: Expr[`{}`])
+                      (parallelism: Expr[Int], rate: Expr[Rate])(key: Expr[String], `)(`: Expr[FiberRef[`)(`]], cap: Expr[`π-ζ`])(body: Expr[`Π-Function0`])
+                      (sleep: Expr[UIO[Unit]])
+                      (% : Expr[%], / : Expr[/], \ : Expr[\])
+                      (`π-elvis`: Expr[`Π-Map`[String, `Π-Set`[String]]],  ^ : Expr[String], `[]`: Expr[FiberRef[`[]`]])
+                      (using Quotes): Expr[UIO[Unit]] =
+     '{ for
+          moduloCB <- CyclicBarrier.make($parallelism)
+          moduloP  <- Promise.make[Nothing, Boolean]
+          moduloS  <- Semaphore[UIO](0)
+          moduloR  <- Ref.make(null: `[]`)
+          unfold    = {
+            def unfold(remaining: Int)(^ : String)(^^ : String): UIO[Unit] =
+              val first = remaining == $parallelism
+              val last = remaining == 1
+              val main =
+                for
+                  _    <- (moduloCB.await.exit *> ZIO.interrupt).whenZIO(moduloP.await).unless(first)
+                  loop <- ( for
+                              _        <- exclude($key)(${%})(${`π-elvis`}).when(first)
+                              continue <- Promise.make[Nothing, Option[<>]].flatMap(Ref.make)
+                              promise  <- Promise.make[Nothing, Option[<>]]
+                              _        <- promise.succeed(None).unless(first)
+                              `)(`     <- ${`)(`}.get
+                              `][`     <- ${`[]`}.get
+                              polarity  = $cap == `π-enter` || $cap == `π-exit` || $cap == `π-merge+`
+                              timestamp <- currentTimeMillis.flatMap(Ref.make)
+                              _        <- ${/}.offer(^ -> $key -> ((promise -> continue, `)(` -> $cap, timestamp), ($ether, Some(if polarity then Right(null) else Left(())), $rate, `][`)))
+                              opt      <- promise.await
+                              _        <- (moduloP.succeed(opt eq None) *> (moduloCB.await.exit *> ZIO.interrupt).when(opt eq None)).when(first)
+                            yield {
+                              def loop(enabled: Boolean = first)
+                                      (timeset: UIO[Unit] = currentTimeMillis.flatMap(timestamp.set)): UIO[Unit] =
+                                for
+                                  _   <- moduloS.acquire.unless(enabled)
+                                  _   <- timeset
+                                  _   <- ${\} {
+                                    moduloR.get.flatMap { s =>
+                                      ${%}.update { m =>
+                                        val it = m(^ + $key).asInstanceOf[(Boolean, +)]._2
+                                        if s eq null
+                                        then
+                                          m + (^ + $key -> (true, it))
+                                        else
+                                          m + (^ + $key -> (true, it.copy(_2 = it._2.copy(_4 = s))))
+                                      }
+                                    }
+                                  }.unless(enabled)
+                                  opt <- continue.get.flatMap(_.await)
+                                  _   <- (moduloS.release *> moduloCB.await.exit *> ZIO.interrupt).when(opt eq None)
+                                  _   <- Promise.make[Nothing, Option[<>]].flatMap(continue.set)
+                                  (_, b,
+                                   f, _,
+                                   s)  = opt.get
+                                  _   <- b.await.exit
+                                  _   <- f.join
+                                  _   <- $sleep
+                                  _   <- moduloR.set(s).unless(s.isEmpty)
+                                  _   <- moduloS.release
+                                  _   <- ${`[]`}.set(s)
+                                  _   <- $body()(using ^^).exit
+                                  _   <- loop(false)()
+                                yield ()
+                              loop()(ZIO.unit)
+                            }
+                          )
+                  _    <- loop
+                yield
+                  ()
+              if last
+              then main
+              else ZIO.scoped(main.forkScoped *> Random.nextUUID.map(_.toString).flatMap(unfold(remaining - 1)(^^)))
+            unfold
+          }
+          _        <- if $parallelism == 1
+                      then unfold($parallelism)(${^})(${^}).exit
+                      else Random.nextUUID.map(_.toString).flatMap(unfold($parallelism)(${^})(_).exit)
+        yield
+          ()
+      }

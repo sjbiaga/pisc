@@ -32,6 +32,8 @@ package object sΠ:
 
   import _root_.scala.reflect.{ ClassTag, classTag }
 
+  import _root_.cats.effect.std.Semaphore
+  import _root_.zio.interop.catz.generic.*
   import _root_.zio.{ Duration, Exit, FiberRef, Promise, Random, Ref, Task, UIO, ZIO }
   import _root_.zio.stm.{ TRef, TSemaphore }
   import _root_.zio.stm.{ USTM, ZSTM }
@@ -87,6 +89,11 @@ package object sΠ:
     * Type of keys in [[`][`]].
     */
   type `)*(` = Set[`)(`]
+
+  /**
+    * Type of ether.
+    */
+  type `{}` = Option[Semaphore[UIO]]
 
   /**
     * Type of causal sets.
@@ -151,16 +158,25 @@ package object sΠ:
 
     def map[B](f: `()` => B): UIO[B] = flatMap(f andThen ZIO.succeed)
     def flatMap[B](f: `()` => UIO[B]): UIO[B] =
-      f {
-        Map(
-          `π-local`.ord  -> new {},
-          `π-s2s`.ord    -> new {},
-          `π-p2c`.ord    -> new {},
-          `π-accept`.ord -> new {},
-          `π-expel`.ord  -> new {},
-          `π-merge+`.ord -> new {}
-        )
-      }
+      ( for
+          loc <- Semaphore[UIO](1)
+          s2s <- Semaphore[UIO](1)
+          p2c <- Semaphore[UIO](1)
+          acc <- Semaphore[UIO](1)
+          exp <- Semaphore[UIO](1)
+          mrg <- Semaphore[UIO](1)
+        yield
+          f {
+            Map(
+              `π-local`.ord  -> Some(loc),
+              `π-s2s`.ord    -> Some(s2s),
+              `π-p2c`.ord    -> Some(p2c),
+              `π-accept`.ord -> Some(acc),
+              `π-expel`.ord  -> Some(exp),
+              `π-merge+`.ord -> Some(mrg)
+            )
+          }
+      ).flatten
 
 
   /**
@@ -176,7 +192,7 @@ package object sΠ:
         _        <- exclude(key)
         promise  <- Promise.make[Nothing, Option[<>]]
         `)(`     <- `)(`.get
-        _        <- /.offer(^ -> key -> ((promise -> null, `)(` -> `π-τ`), (`new {}`, None, rate)))
+        _        <- /.offer(^ -> key -> ((promise -> null, `)(` -> `π-τ`), (`None {}`, None, rate)))
         opt      <- promise.await
         _        <- if opt eq None then ZIO.interrupt else ZIO.unit
         (delay,
@@ -187,7 +203,7 @@ package object sΠ:
         delay
 
     /**
-      * linear replication guard
+      * modulo replication guard
       */
     def apply(_f: false)(parallelism: Int, rate: Rate)(key: String, `)(`: FiberRef[`)(`])(body: `Π-Function0`)
                         (using %, /, \)
@@ -195,7 +211,7 @@ package object sΠ:
       super.silent(false)(parallelism, rate)(key, `)(`, `π-τ`)(body)
 
     /**
-      * linear replication guard w/ pace
+      * modulo replication guard w/ pace
       */
     def apply(_f: false)(pace: Duration, parallelism: Int, rate: Rate)(key: String, `)(`: FiberRef[`)(`])(body: `Π-Function0`)
                         (using %, /, \)
@@ -203,7 +219,7 @@ package object sΠ:
       super.silent(false)(pace, parallelism, rate)(key, `)(`, `π-τ`)(body)
 
     /**
-      * linear replication guard w/ code
+      * modulo replication guard w/ code
       */
     def apply(_t: true)(parallelism: Int, rate: Rate)(key: String, `)(`: FiberRef[`)(`])(code: => Task[Any])(body: `Π-Function0`)
                        (using %, /, \)
@@ -211,7 +227,7 @@ package object sΠ:
       super.silent(true)(parallelism, rate)(key, `)(`, `π-τ`)(code)(body)
 
     /**
-      * linear replication guard w/ pace w/ code
+      * modulo replication guard w/ pace w/ code
       */
     def apply(_t: true)(pace: Duration, parallelism: Int, rate: Rate)(key: String, `)(`: FiberRef[`)(`])(code: => Task[Any])(body: `Π-Function0`)
                        (using %, /, \)
@@ -224,7 +240,7 @@ package object sΠ:
     */
   final implicit class `()`(private[sΠ] val name: Any) extends AnyVal with Macros:
 
-    protected def map = `()`[Map[Int, {}]]
+    protected def map = `()`[Map[Int, `{}`]]
 
     def ====(that: `()`) =
       try
@@ -235,12 +251,12 @@ package object sΠ:
     inline def `()`[T]: T = name.asInstanceOf[T]
     inline def `()`(using DummyImplicit): `()` = this
 
-    // LINEAR REPLICATION ///////////////////////////////////////////////// π //
+    // MODULO REPLICATION ///////////////////////////////////////////////// π //
 
     /////////////////////////////////////////////////////////////////// BOUND //
 
     /**
-      * linear replication bound output guard
+      * modulo replication bound output guard
       */
     def apply(_nu: "ν")(_f: false)(parallelism: Int, rate: Rate)(key: String, `)(`: FiberRef[`)(`], dir: `π-$`)(body: `Π-Function1`)
                                   (using %, /, \)
@@ -248,7 +264,7 @@ package object sΠ:
       super.output("ν")(false)(parallelism, rate)(key, `)(`, dir)(body)
 
     /**
-      * linear replication bound output guard w/ pace
+      * modulo replication bound output guard w/ pace
       */
     def apply(_nu: "ν")(_f: false)(pace: Duration, parallelism: Int, rate: Rate)(key: String, `)(`: FiberRef[`)(`], dir: `π-$`)(body: `Π-Function1`)
                                   (using %, /, \)
@@ -256,7 +272,7 @@ package object sΠ:
       super.output("ν")(false)(pace, parallelism, rate)(key, `)(`, dir)(body)
 
     /**
-      * linear replication bound output guard w/ code
+      * modulo replication bound output guard w/ code
       */
     def apply(_nu: "ν")(_t: true)(parallelism: Int, rate: Rate)(key: String, `)(`: FiberRef[`)(`], dir: `π-$`)(code: => Task[Any])(body: `Π-Function1`)
                                  (using %, /, \)
@@ -264,7 +280,7 @@ package object sΠ:
       super.output("ν")(true)(parallelism, rate)(key, `)(`, dir)(code)(body)
 
     /**
-      * linear replication bound output guard w/ pace w/ code
+      * modulo replication bound output guard w/ pace w/ code
       */
     def apply(_nu: "ν")(_t: true)(pace: Duration, parallelism: Int, rate: Rate)(key: String, `)(`: FiberRef[`)(`], dir: `π-$`)(code: => Task[Any])(body: `Π-Function1`)
                                  (using %, /, \)
@@ -274,7 +290,7 @@ package object sΠ:
     //////////////////////////////////////////////////////////////// CONSTANT //
 
     /**
-      * linear constant replication output guard
+      * modulo constant replication output guard
       */
     def apply(_f: false)(parallelism: Int, rate: Rate, value: `()`)(key: String, `)(`: FiberRef[`)(`], dir: `π-$`)(body: `Π-Function0`)
                         (using %, /, \)
@@ -282,7 +298,7 @@ package object sΠ:
       super.output(false)(parallelism, rate, value)(key, `)(`, dir)(body)
 
     /**
-      * linear constant replication output guard w/ pace
+      * modulo constant replication output guard w/ pace
       */
     def apply(_f: false)(pace: Duration, parallelism: Int, rate: Rate, value: `()`)(key: String, `)(`: FiberRef[`)(`], dir: `π-$`)(body: `Π-Function0`)
                         (using %, /, \)
@@ -290,7 +306,7 @@ package object sΠ:
       super.output(false)(pace, parallelism, rate, value)(key, `)(`, dir)(body)
 
     /**
-      * linear constant replication output guard w/ code
+      * modulo constant replication output guard w/ code
       */
     def apply(_t: true)(parallelism: Int, rate: Rate, value: `()`)(key: String, `)(`: FiberRef[`)(`], dir: `π-$`)(code: => Task[Any])(body: `Π-Function0`)
                        (using %, /, \)
@@ -298,7 +314,7 @@ package object sΠ:
       super.output(true)(parallelism, rate, value)(key, `)(`, dir)(code)(body)
 
     /**
-      * linear constant replication output guard w/ pace w/ code
+      * modulo constant replication output guard w/ pace w/ code
       */
     def apply(_t: true)(pace: Duration, parallelism: Int, rate: Rate, value: `()`)(key: String, `)(`: FiberRef[`)(`], dir: `π-$`)(code: => Task[Any])(body: `Π-Function0`)
                        (using %, /, \)
@@ -308,7 +324,7 @@ package object sΠ:
     //////////////////////////////////////////////////////////////// VARIABLE //
 
     /**
-      * linear variable replication output guard
+      * modulo variable replication output guard
       */
     def apply[S: ClassTag](_s: "*")(_f: false)(parallelism: Int, rate: Rate, value: => S)(key: String, `)(`: FiberRef[`)(`], dir: `π-$`)(body: `Π-Function0`)(using DummyImplicit)
                                               (using %, /, \)
@@ -320,7 +336,7 @@ package object sΠ:
         apply("*")(false)(parallelism, rate, ZIO.attempt(value))(key, `)(`, dir)(body)
 
     /**
-      * linear variable replication output guard w/ pace
+      * modulo variable replication output guard w/ pace
       */
     def apply[S: ClassTag](_s: "*")(_f: false)(pace: Duration, parallelism: Int, rate: Rate, value: => S)(key: String, `)(`: FiberRef[`)(`], dir: `π-$`)(body: `Π-Function0`)(using DummyImplicit)
                                               (using %, /, \)
@@ -332,7 +348,7 @@ package object sΠ:
         apply("*")(false)(pace, parallelism, rate, ZIO.attempt(value))(key, `)(`, dir)(body)
 
     /**
-      * linear variable replication output guard w/ code
+      * modulo variable replication output guard w/ code
       */
     def apply[S: ClassTag](_s: "*")(_t: true)(parallelism: Int, rate: Rate, value: => S)(key: String, `)(`: FiberRef[`)(`], dir: `π-$`)(code: => Task[Any])(body: `Π-Function0`)(using DummyImplicit)
                                              (using %, /, \)
@@ -344,7 +360,7 @@ package object sΠ:
         apply("*")(true)(parallelism, rate, ZIO.attempt(value))(key, `)(`, dir)(code)(body)
 
     /**
-      * linear variable replication output guard w/ pace w/ code
+      * modulo variable replication output guard w/ pace w/ code
       */
     def apply[S: ClassTag](_s: "*")(_t: true)(pace: Duration, parallelism: Int, rate: Rate, value: => S)(key: String, `)(`: FiberRef[`)(`], dir: `π-$`)(code: => Task[Any])(body: `Π-Function0`)(using DummyImplicit)
                                              (using %, /, \)
@@ -356,7 +372,7 @@ package object sΠ:
         apply("*")(true)(pace, parallelism, rate, ZIO.attempt(value))(key, `)(`, dir)(code)(body)
 
     /**
-      * linear variable replication output guard
+      * modulo variable replication output guard
       */
     def apply[S: ClassTag](_s: "*")(_f: false)(parallelism: Int, rate: Rate, value: => Task[S])(key: String, `)(`: FiberRef[`)(`], dir: `π-$`)(body: `Π-Function0`)
                                               (using %, /, \)
@@ -368,7 +384,7 @@ package object sΠ:
         super.output("*")(false)(parallelism, rate, value)(key, `)(`, dir)(body)
 
     /**
-      * linear variable replication output guard w/ pace
+      * modulo variable replication output guard w/ pace
       */
     def apply[S: ClassTag](_s: "*")(_f: false)(pace: Duration, parallelism: Int, rate: Rate, value: => Task[S])(key: String, `)(`: FiberRef[`)(`], dir: `π-$`)(body: `Π-Function0`)
                                               (using %, /, \)
@@ -380,7 +396,7 @@ package object sΠ:
         super.output("*")(false)(pace, parallelism, rate, value)(key, `)(`, dir)(body)
 
     /**
-      * linear variable replication output guard w/ code
+      * modulo variable replication output guard w/ code
       */
     def apply[S: ClassTag](_s: "*")(_t: true)(parallelism: Int, rate: Rate, value: => Task[S])(key: String, `)(`: FiberRef[`)(`], dir: `π-$`)(code: => Task[Any])(body: `Π-Function0`)
                                              (using %, /, \)
@@ -392,7 +408,7 @@ package object sΠ:
         super.output("*")(true)(parallelism, rate, value)(key, `)(`, dir)(code)(body)
 
     /**
-      * linear variable replication output guard w/ pace w/ code
+      * modulo variable replication output guard w/ pace w/ code
       */
     def apply[S: ClassTag](_s: "*")(_t: true)(pace: Duration, parallelism: Int, rate: Rate, value: => Task[S])(key: String, `)(`: FiberRef[`)(`], dir: `π-$`)(code: => Task[Any])(body: `Π-Function0`)
                                              (using %, /, \)
@@ -406,7 +422,7 @@ package object sΠ:
     /////////////////////////////////////////////////////////////////// INPUT //
 
     /**
-      * linear replication input guard
+      * modulo replication input guard
       */
     def apply(_n: Null)(_f: false)(parallelism: Int, rate: Rate)(key: String, `)(`: FiberRef[`)(`], dir: `π-$`)(body: `Π-Function1`)
                                   (using %, /, \)
@@ -414,7 +430,7 @@ package object sΠ:
       super.input(false)(parallelism, rate)(key, `)(`, dir)(body)
 
     /**
-      * linear replication input guard w/ pace
+      * modulo replication input guard w/ pace
       */
     def apply(_n: Null)(_f: false)(pace: Duration, parallelism: Int, rate: Rate)(key: String, `)(`: FiberRef[`)(`], dir: `π-$`)(body: `Π-Function1`)
                                   (using %, /, \)
@@ -422,7 +438,7 @@ package object sΠ:
       super.input(false)(pace, parallelism, rate)(key, `)(`, dir)(body)
 
     /**
-      * linear replication input guard w/ code
+      * modulo replication input guard w/ code
       */
     def apply[T](_n: Null)(_t: true)(parallelism: Int, rate: Rate)(key: String, `)(`: FiberRef[`)(`], dir: `π-$`)(code: T => Task[T])(body: `Π-Function1`)
                                     (using %, /, \)
@@ -430,14 +446,14 @@ package object sΠ:
       super.input(true)(parallelism, rate)(key, `)(`, dir)(code)(body)
 
     /**
-      * linear replication input guard w/ pace w/ code
+      * modulo replication input guard w/ pace w/ code
       */
     def apply[T](_n: Null)(_t: true)(pace: Duration, parallelism: Int, rate: Rate)(key: String, `)(`: FiberRef[`)(`], dir: `π-$`)(code: T => Task[T])(body: `Π-Function1`)
                                     (using %, /, \)
                                     (using `Π-Map`[String, `Π-Set`[String]], String): UIO[Unit] =
       super.input(true)(pace, parallelism, rate)(key, `)(`, dir)(code)(body)
 
-    // π ///////////////////////////////////////////////// linear replication //
+    // π ///////////////////////////////////////////////// modulo replication //
 
     /**
       * variable negative prefix i.e. variable output
@@ -529,7 +545,7 @@ package object sΠ:
       for
         _        <- exclude(key)
         promise  <- Promise.make[Nothing, Option[<>]]
-        result   <- Ref.make[`()`](sΠ.`()`.`null`)
+        result   <- Ref.make(null.asInstanceOf[`()`])
         `)(`     <- `)(`.get
         _        <- /.offer(^ -> key -> ((promise -> null, `)(` -> dir), (map(dir.ord), Some(Right(result)), rate)))
         opt      <- promise.await
@@ -555,10 +571,10 @@ package object sΠ:
           case (it: T, delay) => (code andThen exec)(it).map(new `()`(_) -> delay)
         }
 
-    // LINEAR REPLICATION ///////////////////////////////////////////////// ζ //
+    // MODULO REPLICATION ///////////////////////////////////////////////// ζ //
 
     /**
-      * linear capability replication guard
+      * modulo capability replication guard
       */
     def apply(_z: "ζ")(_f: false)(parallelism: Int, rate: Rate)(key: String, `)(`: FiberRef[`)(`], cap: `π-ζ`)(body: `Π-Function0`)
                                  (using %, /, \)
@@ -566,7 +582,7 @@ package object sΠ:
       super.capability(false)(parallelism, rate)(key, `)(`, cap)(body)
 
     /**
-      * linear capability constant replication guard w/ pace
+      * modulo capability constant replication guard w/ pace
       */
     def apply(_z: "ζ")(_f: false)(pace: Duration, parallelism: Int, rate: Rate)(key: String, `)(`: FiberRef[`)(`], cap: `π-ζ`)(body: `Π-Function0`)
                                  (using %, /, \)
@@ -574,7 +590,7 @@ package object sΠ:
       super.capability(false)(pace, parallelism, rate)(key, `)(`, cap)(body)
 
     /**
-      * linear capability replication guard w/ code
+      * modulo capability replication guard w/ code
       */
     def apply(_z: "ζ")(_t: true)(parallelism: Int, rate: Rate)(key: String, `)(`: FiberRef[`)(`], cap: `π-ζ`)(code: => Task[Any])(body: `Π-Function0`)
                                 (using %, /, \)
@@ -582,14 +598,14 @@ package object sΠ:
       super.capability(true)(parallelism, rate)(key, `)(`, cap)(code)(body)
 
     /**
-      * linear capability replication guard w/ pace w/ code
+      * modulo capability replication guard w/ pace w/ code
       */
     def apply(_z: "ζ")(_t: true)(pace: Duration, parallelism: Int, rate: Rate)(key: String, `)(`: FiberRef[`)(`], cap: `π-ζ`)(code: => Task[Any])(body: `Π-Function0`)
                                 (using %, /, \)
                                 (using `Π-Map`[String, `Π-Set`[String]], String): UIO[Unit] =
       super.capability(true)(pace, parallelism, rate)(key, `)(`, cap)(code)(body)
 
-    // ζ ///////////////////////////////////////////////// linear replication //
+    // ζ ///////////////////////////////////////////////// modulo replication //
 
     /**
       * capability prefix

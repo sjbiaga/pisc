@@ -46,7 +46,7 @@ object App extends _root_.cats.effect.IOApp:
 
   import `Π-dump`.*, `Π-dump`.given
   import `Π-http4s`.http4s
-  import `Π-loop`.*, `Π-loop`.given
+  import `Π-loop`.*
   import `Π-traces`.{ KeyBy, Plugin }
 
 
@@ -60,8 +60,9 @@ object App extends _root_.cats.effect.IOApp:
 
   private def run(args: List[String], parameters: `Π-Parameters`, started: Ref[IO, Long], batch: Ref[IO, Long], clock: Ref[IO, Double], feedback: Feedback)
                  (lo: IOLocal[sΠ.`)(`], `}{`: sΠ.`}{`)
-                 (% : %, / : /, * : *, ** : **, ^ : ^, - : -, ! : !, &| : &|)
+                 (% : %, / : /, * : *, ** : **, ^ : ^, - : -, !! : !!, ! : !, &| : &|)
                  (using `}{`.`][`, `}{`.stm.TSemaphore): IO[ExitCode] =
+    val ec = feedback.pauseRD_stopR_exitRD.get.map(_._1._2).map { if _ then ExitCode.Error else ExitCode.Success }
     val batchMode = parameters.threshold > 0
     val \ =
       if batchMode
@@ -70,13 +71,13 @@ object App extends _root_.cats.effect.IOApp:
     ( for
         _ <- http4s(parameters.address, batchMode, started, feedback, π.`π-AST`).flatMap(http4s(batchMode, parameters.plugins, _))
         _ <- if batchMode
-             then loopʹ(parameters, started, batch, feedback, `}{`)(using %, !, &|, -, *, **, ^)(π.`π-wand`).background
-             else loop0(parameters, started, feedback, `}{`)(using %, !, &|, -, *, **)(π.`π-wand`).background
+             then loopʹ(parameters, started, batch, feedback, `}{`)(using %, &|, -, *, **, ^)(π.`π-wand`).background
+             else loop0(parameters, started, feedback, `}{`)(using %, &|, -, *, **)(π.`π-wand`).background
         _ <- poll(using %, /, \).background
-        _ <- dump(clock, feedback)(using %, !, -).background
+        _ <- dump(clock, feedback)(using !!, -).background
         ^ <- Resource.eval(π.`π-uuid`)
         ? <- Resource.eval(IOLocal[sΠ.`[]`](Set.empty))
-        _ <- π.Main(lo, `}{`)(args*)(using ^, ?)(using %, /, \).background
+        _ <- π.Main(lo, `}{`)(args*)(using ^, ?)(using %, /, \).guarantee(ec.flatMap(!!.get >> !.complete(_).void)).background
       yield
         ()
     ).use { _ =>
@@ -117,8 +118,9 @@ object App extends _root_.cats.effect.IOApp:
       % <- AtomicCell[IO].of(Map[String, Int | (Boolean, +)]())
       / <- Queue.unbounded[IO, ((String, String), +)]
       * <- Semaphore[IO](0)
-      ** <- PQueue.unbounded[IO, (Int, List[((String, String), ++++)])]
+      ** <- Queue.unbounded[IO, List[((String, String), ++++)]]
       - <- PQueue.unbounded[IO, Option[(Long, ((Long, Long), Long), (String, String, KeyBy), ((Long, Int), (Double, Seq[Plugin])), ((String, (String, String)), (String, (String, String))))]]
+      !! <- IO.deferred[Unit]
       ! <- IO.deferred[ExitCode]
       &| <- IO.ref(0L)
       n <- IO.ref(0L)
@@ -139,7 +141,7 @@ object App extends _root_.cats.effect.IOApp:
       stm <- STM.runtime[IO]
       wrapper = new sΠ.`}{`(stm)
       (lo, tree, semaphore) <- wrapper.`][`()
-      x <- run(args, params, n, b, c, feedback)(lo, wrapper)(%, /, *, **, ^.permit, -, !, &|)(using tree, semaphore)
+      x <- run(args, params, n, b, c, feedback)(lo, wrapper)(%, /, *, **, ^.permit, -, !!, !, &|)(using tree, semaphore)
     yield
       x
 
