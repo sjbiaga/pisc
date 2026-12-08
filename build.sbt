@@ -15,7 +15,7 @@ val scala3Opts = Seq("-feature", "-language:implicitConversions", "-indent", "-X
 // val scala2Opts = Seq("-feature", "-language:implicitConversions", "-explaintypes", "-deprecation", "-Ytasty-reader")
 // val scala3Opts = Seq("-feature", "-language:implicitConversions", "-explain-types", "-indent", "-new-syntax")
 
-lazy val root = (project in file("spi"))
+lazy val stochasticpi = (project in file("spi"))
   .aggregate(feedback, beam4traces, flink4traces, `ce-main`, `ce-main_`, `cef-main`, `cef-main_`, `cot-main`, `cot-main_`, `zio-main`, `zio-main_`, `ziof-main`, `ziof-main_`, `akka-main`, `akka-main_`, `pekko-main`, `pekko-main_`, `fs2-main`, `fs2-main_`, `zs-main`, `zs-main_`)
   .settings(
     name := "Stochastic π-Calculus2Scala",

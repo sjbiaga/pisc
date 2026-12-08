@@ -173,7 +173,7 @@ package object sΠ:
   /**
     * names and values
     */
-  final implicit class `()`[F[_]: Defer: Temporal: UUIDGen](/*private[sΠ] */val name: Any) extends Macros[F]:
+  final implicit class `()`[F[_]: Defer: Temporal: UUIDGen](val name: Any) extends Macros[F]:
 
     def ====(that: `()`[F]) = this.name == that.name
 

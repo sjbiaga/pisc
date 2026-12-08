@@ -99,6 +99,12 @@ object Meta extends emitter.shared.tagless.Meta:
     `_ <- *`(Term.Apply(Term.Select(*, "flatTapNone"),
                         Term.ArgClause(Term.Select(`…`, "release") :: Nil)))
 
+  def `? <- *.flatTapNone(….release)`(* : List[Enumerator], `…`: String) =
+    *.last match
+      case it: Enumerator.Generator =>
+        *.init :+ it.copy(rhs = Term.Apply(Term.Select(it.rhs, "flatTapNone"),
+                                           Term.ArgClause(Term.Select(`…`, "release") :: Nil)))
+
 
   val `: String ?=> \\[F, Unit]` =
     `: \\[F, Unit]`.map(Type.ContextFunction(Type.FuncParamClause(\\("String") :: Nil), _))

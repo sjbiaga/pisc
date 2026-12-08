@@ -161,7 +161,7 @@ object Program:
                              Term.ArgClause(expr::Nil)
                            ))
             case Some((Right(term), _)) =>
-              val expr: Term = `_ <- liftF(*)`(term)
+              val expr = term
               * = `_ <- *`(Term.Apply(
                              Term.Apply(
                                Term.Apply(Term.Apply(\(ch), Term.ArgClause(Lit.Boolean(true) :: Nil)),
@@ -199,7 +199,7 @@ object Program:
                                Term.ArgClause(expr::Nil)
                              ))
             case Some((Right(term), _)) =>
-              val expr: Term = `_ <- liftF(*)`(term)
+              val expr = term
               * :+= `_ <- *`(Term.Apply(
                                Term.Apply(
                                  Term.Apply(\(ch), Term.ArgClause(rate(r.get) :: argʹ.toTerm :: Nil)),
@@ -438,7 +438,7 @@ object Program:
                              Term.Apply(
                                Term.Apply(
                                  Term.Apply(
-                                   Term.Apply(\("τ"), Term.ArgClause(Lit.Boolean(true) :: Nil)),
+                                   Term.Apply(Term.Apply(`*[F]`("τ"), Term.ArgClause(Nil)), Term.ArgClause(Lit.Boolean(true) :: Nil)),
                                    Term.ArgClause(pace(Lit.Int(-(parallelism % Int.MaxValue)) :: rate(r.get) :: Nil))),
                                  Term.ArgClause(Lit.String(it.υidυ)::Nil)),
                                Term.ArgClause(expr :: Nil)),
@@ -449,7 +449,7 @@ object Program:
                              Term.Apply(
                                Term.Apply(
                                  Term.Apply(
-                                   Term.Apply(\("τ"), Term.ArgClause(Lit.Boolean(true) :: Nil)),
+                                   Term.Apply(Term.Apply(`*[F]`("τ"), Term.ArgClause(Nil)), Term.ArgClause(Lit.Boolean(true) :: Nil)),
                                    Term.ArgClause(pace(Lit.Int(-(parallelism % Int.MaxValue)) :: rate(r.get) :: Nil))),
                                  Term.ArgClause(Lit.String(it.υidυ)::Nil)),
                                Term.ArgClause(expr :: Nil)),
@@ -458,7 +458,7 @@ object Program:
               * = `_ <- *`(Term.Apply(
                              Term.Apply(
                                Term.Apply(
-                                 Term.Apply(\("τ"), Term.ArgClause(Lit.Boolean(false) :: Nil)),
+                                 Term.Apply(Term.Apply(`*[F]`("τ"), Term.ArgClause(Nil)), Term.ArgClause(Lit.Boolean(false) :: Nil)),
                                  Term.ArgClause(pace(Lit.Int(-(parallelism % Int.MaxValue)) :: rate(r.get) :: Nil))),
                                Term.ArgClause(Lit.String(it.υidυ)::Nil)),
                              Term.ArgClause(\(υidυ) :: Nil)))
@@ -476,12 +476,14 @@ object Program:
 
           val πʹ = if λ.`type`.isDefined then π.cc(name = λ.copy()(using None))() else π
 
-          var `!.π⋯` = πʹ.emit :+ ^._1 :+ `_ <- *`(Term.Apply(Term.Apply(\(υidυ), Term.ArgClause(arg :: Nil)),
-                                                              Term.ArgClause(^._2 :: Nil, Some(Mod.Using()))))
-
-          if parallelism >= 0
-          then
-            `!.π⋯` ::= `_ <- *.acquire`(sem)
+          val `!.π⋯` =
+            if parallelism < 0
+            then
+              πʹ.emit :+ ^._1 :+ `_ <- *`(Term.Apply(Term.Apply(\(υidυ), Term.ArgClause(arg :: Nil)),
+                                                     Term.ArgClause(^._2 :: Nil, Some(Mod.Using()))))
+            else
+              `_ <- *.acquire`(sem) :: `? <- *.flatTapNone(….release)`(πʹ.emit, sem) ::: ^._1 :: `_ <- *`(Term.Apply(Term.Apply(\(υidυ), Term.ArgClause(arg :: Nil)),
+                                                                                                                     Term.ArgClause(^._2 :: Nil, Some(Mod.Using()))))
 
           val `!⋯` = pace.map(`_ <- \\.sleep(*.…)`(_, _) :: `!.π⋯`).getOrElse(`!.π⋯`)
 
@@ -515,12 +517,14 @@ object Program:
 
           val sem = if parallelism < 0 then null else id
 
-          var `!.μ⋯` = μ.emit :+ ^._1 :+ `_ <- *`(Term.Apply(Term.Apply(\(υidυ), Term.ArgClause(Nil)),
-                                                             Term.ArgClause(^._2 :: Nil, Some(Mod.Using()))))
-
-          if parallelism >= 0
-          then
-            `!.μ⋯` ::= `_ <- *.acquire`(sem)
+          val `!.μ⋯` =
+            if parallelism < 0
+            then
+              μ.emit :+ ^._1 :+ `_ <- *`(Term.Apply(Term.Apply(\(υidυ), Term.ArgClause(Nil)),
+                                                    Term.ArgClause(^._2 :: Nil, Some(Mod.Using()))))
+            else
+              `_ <- *.acquire`(sem) :: `? <- *.flatTapNone(….release)`(μ.emit, sem) ::: ^._1 :: `_ <- *`(Term.Apply(Term.Apply(\(υidυ), Term.ArgClause(Nil)),
+                                                                                                                    Term.ArgClause(^._2 :: Nil, Some(Mod.Using()))))
 
           val `!⋯` = pace.map(`_ <- \\.sleep(*.…)`(_, _) :: `!.μ⋯`).getOrElse(`!.μ⋯`)
 

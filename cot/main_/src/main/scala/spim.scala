@@ -177,7 +177,7 @@ package sΠ:
     /**
       * modulo replication input guard w/ code
       */
-    protected inline def input[T: ClassTag](_t: true)(inline parallelism: Int, inline rate: Rate)(inline key: String)(code: T => OptionT[F, Any])(inline body: `Π-Function1`[F])
+    protected inline def input[T: ClassTag](_t: true)(inline parallelism: Int, inline rate: Rate)(inline key: String)(inline code: T => OptionT[F, Any])(inline body: `Π-Function1`[F])
                                                      (using inline % : %[F], inline / : /[F], inline \ : \[F])
                                                      (using inline `π-elvis`: `Π-Map`[String, `Π-Set`[String]], inline ^ : String, inline `[]`: `Π-FiberLocal`[F, `[]`]): OptionT[F, Unit] =
       ${ inputCode('{ `()`[`{}`[F]] })('parallelism, 'rate)('key)('code)('body)('{ OptionT.unit })('{%}, '{/}, '{\})('{`π-elvis`}, '{^}, '{`[]`})('{ summon[Temporal[F]] }, '{ summon[Defer[F]] }, '{ summon[UUIDGen[F]] }, '{ classTag[T] }) }
@@ -185,7 +185,7 @@ package sΠ:
     /**
       * modulo replication input guard w/ pace w/ code
       */
-    protected inline def input[T: ClassTag](_t: true)(inline pace: FiniteDuration, inline parallelism: Int, inline rate: Rate)(inline key: String)(code: T => OptionT[F, Any])(inline body: `Π-Function1`[F])
+    protected inline def input[T: ClassTag](_t: true)(inline pace: FiniteDuration, inline parallelism: Int, inline rate: Rate)(inline key: String)(inline code: T => OptionT[F, Any])(inline body: `Π-Function1`[F])
                                                      (using inline % : %[F], inline / : /[F], inline \ : \[F])
                                                      (using inline `π-elvis`: `Π-Map`[String, `Π-Set`[String]], inline ^ : String, inline `[]`: `Π-FiberLocal`[F, `[]`]): OptionT[F, Unit] =
       ${ inputCode('{ `()`[`{}`[F]] })('parallelism, 'rate)('key)('code)('body)('{ OptionT.sleep(pace) })('{%}, '{/}, '{\})('{`π-elvis`}, '{^}, '{`[]`})('{ summon[Temporal[F]] }, '{ summon[Defer[F]] }, '{ summon[UUIDGen[F]] }, '{ classTag[T] }) }
