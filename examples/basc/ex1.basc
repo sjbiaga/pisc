@@ -6,6 +6,19 @@
 
 @def log(a: Any): Any => IO[Any] = IO.pure(_) <* IO.println(a)
 
+                                                               ⟦ INCLUDE = cot ⟧
+
+@import scala.reflect.ClassTag
+@import cats.effect.std.Console
+
+@def in[T: ClassTag](t: T): OptionT[F, Any] = OptionT.pure(t).semiflatTap { z => Console[F].println(s"in $z") }
+
+@def println(a: Any) = OptionT.liftF(Console[F].println(a)).asInstanceOf[OptionT[F, Any]]
+
+@def log[T: ClassTag](a: Any)(t: T): OptionT[F, Any] = OptionT.liftF(Console[F].println(a)).as(t)
+
+                      ⟦ TYPECLASSES = (Async,cats.effect.std.Console,Parallel) ⟧
+
 ⟦ INCLUDE = fs2 ⟧
 
 @import cats.effect.std.Console

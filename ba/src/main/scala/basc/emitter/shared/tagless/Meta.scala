@@ -50,28 +50,28 @@ abstract trait Meta extends shared.effects.Meta:
     Term.ApplyType(*, Type.ArgClause(\\("F") :: `…`.toList))
 
 
-  def `* <- Stream.eval(*)`(* : (String, Term)): Enumerator.Generator =
+  def `* <- liftF(*)`(* : (String, Term)): Enumerator.Generator =
     `* <- *`(*._1 -> Term.Apply(Term.Select(\, \\\), Term.ArgClause(*._2 :: Nil)))
 
-  def `_ <- Stream.eval(*)`(* : Term): Enumerator.Generator =
+  def `_ <- liftF(*)`(* : Term): Enumerator.Generator =
     Enumerator.Generator(`* <- …`(), Term.Apply(Term.Select(\, \\\), Term.ArgClause(* :: Nil)))
 
-  private val `Stream.eval`: Term => Boolean =
+  private val `liftF`: Term => Boolean =
     case Term.Select(Term.Name(`\\`), Term.Name(`\\\\\\`)) => true
-    case Term.Apply(it, _) => `Stream.eval`(it)
-    case Term.ApplyType(it, _) => `Stream.eval`(it)
+    case Term.Apply(it, _) => `liftF`(it)
+    case Term.ApplyType(it, _) => `liftF`(it)
     case _ => false
 
-  def `Stream.eval(…)`(`…`: List[Enumerator]): List[Enumerator] =
+  def `liftF(…)`(`…`: List[Enumerator]): List[Enumerator] =
     `…`.map {
-      case it @ Enumerator.Generator(_, rhs) if `Stream.eval`(rhs) => it
+      case it @ Enumerator.Generator(_, rhs) if `liftF`(rhs) => it
       case it: Enumerator.Generator => it.copy(rhs = Term.Apply(Term.Select(\, \\\), Term.ArgClause(it.rhs :: Nil)))
       case it => it
     }
 
 
   def `* <- Semaphore[F](…)`(* : String): Enumerator.Generator =
-    `* <- Stream.eval(*)`(* -> Term.Apply(Term.ApplyType(\("Semaphore"), Type.ArgClause(\\("F") :: Nil)),
+    `* <- liftF(*)`(* -> Term.Apply(Term.ApplyType(\("Semaphore"), Type.ArgClause(\\("F") :: Nil)),
                                           Term.ArgClause(Lit.Int(1) :: Nil)))
 
 
@@ -102,11 +102,11 @@ abstract trait Meta extends shared.effects.Meta:
 
 
   override def `_ <- *.acquire`(* : String): Enumerator =
-    `Stream.eval(…)`(super.`_ <- *.acquire`(*)).head
+    `liftF(…)`(super.`_ <- *.acquire`(*)).head
 
   override def `_ <- *.release`(* : String): Enumerator =
-    `Stream.eval(…)`(super.`_ <- *.release`(*)).head
+    `liftF(…)`(super.`_ <- *.release`(*)).head
 
   override def `* <- Semaphore(…)`(* : String, `…`: Int): Enumerator =
-    `* <- Stream.eval(*)`(* -> Term.Apply(`*[F]`("Semaphore"),
-                                          Term.ArgClause(Lit.Int(`…`) :: Nil))).head
+    `* <- liftF(*)`(* -> Term.Apply(`*[F]`("Semaphore"),
+                                    Term.ArgClause(Lit.Int(`…`) :: Nil))).head

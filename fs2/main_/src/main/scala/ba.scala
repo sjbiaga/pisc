@@ -165,7 +165,7 @@ package object sΠ:
     */
   final class ν[F[_]: Async]:
 
-    def apply(): F[`()`[F]] =
+    private[sΠ] def apply(): F[`()`[F]] =
       for
         loc <- Semaphore[F](1)
         s2s <- Semaphore[F](1)

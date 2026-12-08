@@ -11,8 +11,8 @@ val scala3Opts = Seq("-feature", "-language:implicitConversions", "-indent", "-X
 // val scala2Opts = Seq("-feature", "-language:implicitConversions", "-explaintypes", "-deprecation", "-Ytasty-reader")
 // val scala3Opts = Seq("-feature", "-language:implicitConversions", "-explain-types", "-indent", "-new-syntax")
 
-lazy val root = (project in file("ba"))
-  .aggregate(feedback, beam4traces, flink4traces, spark4traces, `ce-main`, `ce-main_`, `cef-main`, `cef-main_`, `zio-main`, `zio-main_`, `ziof-main`, `ziof-main_`, `fs2-main`, `fs2-main_`, `zs-main`, `zs-main_`)
+lazy val bioambients = (project in file("ba"))
+  .aggregate(feedback, beam4traces, flink4traces, spark4traces, `ce-main`, `ce-main_`, `cef-main`, `cef-main_`, `cot-main`, `cot-main_`, `zio-main`, `zio-main_`, `ziof-main`, `ziof-main_`, `fs2-main`, `fs2-main_`, `zs-main`, `zs-main_`)
   .settings(
     name := "BioAmbients2Scala",
     organization := "sjb.ia.ga",
@@ -145,6 +145,34 @@ lazy val `cef-main_` = (project in file("cef/main_"))
   .dependsOn(traces_)
   .settings(
     name := "cef BioAmbients2Scala",
+    organization := "sjb.ia.ga",
+    organizationName := "sjbiaga",
+    version := "1.0",
+    maxErrors := 5,
+    scalaVersion := "3.10.2-RC2",
+    crossScalaVersions ++= Seq("2.13.18", "3.10.2-RC2"),
+    scalacOptions ++= scala3Opts, // :+ "-Xprint:typer",
+    libraryDependencies ++= Seq(breeze, scaffeine, catseffect, catsstm, circe, fs2circe, munit % Test) ++ http4s
+  )
+
+lazy val `cot-main` = (project in file("cot/main"))
+  .dependsOn(traces)
+  .settings(
+    name := "cot BioAmbients2Scala",
+    organization := "sjb.ia.ga",
+    organizationName := "sjbiaga",
+    version := "1.0",
+    maxErrors := 5,
+    scalaVersion := "3.10.2-RC2",
+    crossScalaVersions ++= Seq("2.13.18", "3.10.2-RC2"),
+    scalacOptions ++= scala3Opts, // :+ "-Xprint:typer",
+    libraryDependencies ++= Seq(breeze, scaffeine, catseffect, catsstm, munit % Test) ++ http4s.tail.tail
+  )
+
+lazy val `cot-main_` = (project in file("cot/main_"))
+  .dependsOn(traces_)
+  .settings(
+    name := "cot BioAmbients2Scala",
     organization := "sjb.ia.ga",
     organizationName := "sjbiaga",
     version := "1.0",

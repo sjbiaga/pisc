@@ -332,6 +332,8 @@ Emitters
 
 - [Cats Effect (flatMap)](https://github.com/sjbiaga/pisc/tree/bioambients/cef)
 
+- [Cats' `OptionT`](https://github.com/sjbiaga/pisc/tree/bioambients/cot)
+
 - [ZIO](https://github.com/sjbiaga/pisc/tree/bioambients/zio)
 
 - [ZIO (flatMap)](https://github.com/sjbiaga/pisc/tree/bioambients/ziof)

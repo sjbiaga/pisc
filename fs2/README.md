@@ -1,5 +1,5 @@
-BioAmbients Pi-calculus in SCala aka BASC ala RISC
-==================================================
+BioAmbients in SCala aka BASC ala RISC
+======================================
 
 The π-calculus maps one to one on `Scala` for-comprehensions
 "inside" the FS2's `Stream[_, _]` monad.

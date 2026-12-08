@@ -156,7 +156,7 @@ package object sΠ:
     */
   object ν:
 
-    def apply(): UIO[`()`] =
+    private[sΠ] def apply(): UIO[`()`] =
       for
         loc <- Semaphore[UIO](1)
         s2s <- Semaphore[UIO](1)

@@ -30,7 +30,6 @@ import _root_.scala.collection.immutable.{ List, Map, Set }
 import _root_.scala.concurrent.duration.*
 import _root_.scala.Option.{ unless, when }
 
-import _root_.cats.Order
 import _root_.cats.instances.list.*
 import _root_.cats.syntax.applicative.*
 import _root_.cats.syntax.applicativeError.*
@@ -43,7 +42,7 @@ import _root_.cats.syntax.traverse.*
 import _root_.cats.Parallel
 import _root_.cats.effect.{ Deferred, Fiber, ExitCode, Ref, Resource, Temporal }
 import _root_.cats.effect.kernel.Outcome.Succeeded
-import _root_.cats.effect.std.{ AtomicCell, CyclicBarrier, Queue, Semaphore, UUIDGen }
+import _root_.cats.effect.std.{ AtomicCell, CyclicBarrier, Queue, Semaphore }
 import _root_.cats.effect.syntax.monadCancel.*
 import _root_.cats.effect.syntax.spawn.*
 import _root_.cats.effect.syntax.temporal.*
@@ -111,7 +110,7 @@ package object `Π-loop`:
                                  }
     )
 
-  final class πloop[F[_]: Temporal: Parallel: UUIDGen]:
+  final class πloop[F[_]: Temporal: Parallel]:
 
     private def enable(key: String)
                       (using %[F])

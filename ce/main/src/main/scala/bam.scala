@@ -286,8 +286,8 @@ package sΠ:
                     (`π-elvis`: Expr[`Π-Map`[String, `Π-Set`[String]]], ^ : Expr[String])
                     (using Quotes): Expr[IO[Unit]] =
        '{ for
-            moduloD  <- IO.deferred[Boolean]
             moduloCB <- CyclicBarrier[IO]($parallelism)
+            moduloD  <- IO.deferred[Boolean]
             moduloS  <- Semaphore[IO](0)
             unfold    = {
               def unfold(remaining: Int)(^ : String)(^^ : String): IO[Unit] =
@@ -354,8 +354,8 @@ package sΠ:
                     (`π-elvis`: Expr[`Π-Map`[String, `Π-Set`[String]]], ^ : Expr[String])
                     (using Quotes): Expr[IO[Unit]] =
        '{ for
-            moduloD  <- IO.deferred[Boolean]
             moduloCB <- CyclicBarrier[IO]($parallelism)
+            moduloD  <- IO.deferred[Boolean]
             moduloS  <- Semaphore[IO](0)
             unfold    = {
               def unfold(remaining: Int)(^ : String)(^^ : String): IO[Unit] =
@@ -421,8 +421,8 @@ package sΠ:
                   (`π-elvis`: Expr[`Π-Map`[String, `Π-Set`[String]]], ^ : Expr[String])
                   (using Quotes): Expr[IO[Unit]] =
      '{ for
-          moduloD  <- IO.deferred[Boolean]
           moduloCB <- CyclicBarrier[IO]($parallelism)
+          moduloD  <- IO.deferred[Boolean]
           moduloS  <- Semaphore[IO](0)
           unfold    = {
             def unfold(remaining: Int)(^ : String)(^^ : String): IO[Unit] =
@@ -490,8 +490,8 @@ package sΠ:
                        (`π-elvis`: Expr[`Π-Map`[String, `Π-Set`[String]]], ^ : Expr[String])
                        (using Type[S], Quotes): Expr[IO[Unit]] =
        '{ for
-            moduloD  <- IO.deferred[Boolean]
             moduloCB <- CyclicBarrier[IO]($parallelism)
+            moduloD  <- IO.deferred[Boolean]
             moduloS  <- Semaphore[IO](0)
             unfold    = {
               def unfold(remaining: Int)(^ : String)(^^ : String): IO[Unit] =
@@ -557,8 +557,8 @@ package sΠ:
                  (`π-elvis`: Expr[`Π-Map`[String, `Π-Set`[String]]], ^ : Expr[String])
                  (using Quotes): Expr[IO[Unit]] =
      '{ for
-          moduloD  <- IO.deferred[Boolean]
           moduloCB <- CyclicBarrier[IO]($parallelism)
+          moduloD  <- IO.deferred[Boolean]
           moduloS  <- Semaphore[IO](0)
           unfold    = {
             def unfold(remaining: Int)(^ : String)(^^ : String): IO[Unit] =
@@ -624,8 +624,8 @@ package sΠ:
                     (`π-elvis`: Expr[`Π-Map`[String, `Π-Set`[String]]], ^ : Expr[String])
                     (using Type[T], Quotes): Expr[IO[Unit]] =
      '{ for
-          moduloD  <- IO.deferred[Boolean]
           moduloCB <- CyclicBarrier[IO]($parallelism)
+          moduloD  <- IO.deferred[Boolean]
           moduloS  <- Semaphore[IO](0)
           unfold    = {
             def unfold(remaining: Int)(^ : String)(^^ : String): IO[Unit] =
@@ -691,8 +691,8 @@ package sΠ:
                       (`π-elvis`: Expr[`Π-Map`[String, `Π-Set`[String]]], ^ : Expr[String])
                       (using Quotes): Expr[IO[Unit]] =
      '{ for
-          moduloD  <- IO.deferred[Boolean]
           moduloCB <- CyclicBarrier[IO]($parallelism)
+          moduloD  <- IO.deferred[Boolean]
           moduloS  <- Semaphore[IO](0)
           unfold    = {
             def unfold(remaining: Int)(^ : String)(^^ : String): IO[Unit] =

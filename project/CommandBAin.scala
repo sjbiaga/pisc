@@ -30,6 +30,7 @@ object CommandBAin {
     val P = "-P" + Int.MaxValue
     val opts = Map("-ce" -> (A ++ Seq(P, "-H0", "-T123456", "-Etrue", "-Icauses", "-Iparents", "-Iprobability", "-IsyncRate", "-IwhatIf", "-Jfalse", "-Sfalse")),
                    "-cef" -> (A ++ Seq(P, "-H0", "-T123456", "-Etrue", "-Icauses", "-Iparents", "-Iprobability", "-IsyncRate", "-IwhatIf", "-Jfalse", "-Sfalse")),
+                   "-cot" -> (Seq(P, "-H0", "-T123456", "-Etrue", "-Icauses", "-Iparents", "-Iprobability", "-IsyncRate", "-IwhatIf", "-Jfalse", "-Sfalse") ++ F),
                    "-zio" -> (A ++ Seq(P, "-H0", "-T123456", "-Etrue", "-Icauses", "-Iparents", "-Iprobability", "-IsyncRate", "-IwhatIf", "-Jfalse", "-Sfalse")),
                    "-ziof" -> (A ++ Seq(P, "-H0", "-T123456", "-Etrue", "-Icauses", "-Iparents", "-Iprobability", "-IsyncRate", "-IwhatIf", "-Jfalse", "-Sfalse")),
                    "-fs2" -> (Seq(P, "-H0", "-T123456", "-Etrue", "-Icauses", "-Iparents", "-Iprobability", "-IsyncRate", "-IwhatIf", "-Jfalse", "-Sfalse") ++ F),
@@ -39,7 +40,7 @@ object CommandBAin {
     def suggestions(args: Seq[String]): Seq[String] =
       args.flatMap {
         case it if it.startsWith("-") && args.size == 1 =>
-          Seq("-ce", "-cef", "-zio", "-ziof", "-fs2", "-zs").filter(_.startsWith(it.toLowerCase))
+          Seq("-ce", "-cef", "-cot", "-zio", "-ziof", "-fs2", "-zs").filter(_.startsWith(it.toLowerCase))
         case it =>
           { if (it.isEmpty && args.size == 1) suggestions(Seq("-")) else Nil } ++
           { if (args.size > 1 && opts.contains(args(1))) opts(args(1)) else Nil } ++

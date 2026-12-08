@@ -318,6 +318,7 @@ object BioAmbients:
                                           else _ != 1)
     case ce extends Emitter(true)
     case cef extends Emitter(true)
+    case cot extends Emitter(true)
     case zio extends Emitter(true)
     case ziof extends Emitter(true)
     case fs2 extends Emitter(true)

@@ -5,6 +5,19 @@
 @given Conversion[`()`, Long] = _.`()`[Long]
 @given Conversion[`()`, String] = _.`()`[String]
 
+⟦ INCLUDE = cot ⟧
+
+@import cats.effect.std.Console
+
+@given Conversion[`()`[F], Int] = _.`()`[Int]
+@given Conversion[`()`[F], String] = _.`()`[String]
+
+@def println(a: Any) = OptionT.liftF(Console[F].println(a))
+
+@def sleep(d: FiniteDuration) = OptionT.sleep(d)
+
+⟦ TYPECLASSES = (Async,cats.effect.std.Console,Parallel) ⟧
+
 ⟦ INCLUDE = fs2 ⟧
 
 @import cats.effect.std.Console

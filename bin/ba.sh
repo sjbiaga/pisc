@@ -4,7 +4,7 @@ function ba() {
     [ $# -gt 0 ] || return
     local srcs args emit=ce
     case "$1" in
-        -ce|-cef|-zio|-ziof|-fs2|-zs)
+        -ce|-cef|-cot|-zio|-ziof|-fs2|-zs)
             local emit="${1#?}"
             shift
             ;;
@@ -19,6 +19,14 @@ function ba() {
             local deps='--dep org.typelevel::cats-effect:3.7.1
                         --dep io.github.timwspence::cats-stm:0.13.5
                         --dep org.http4s::http4s-ember-server:0.23.39
+                        -Dcats.effect.warnOnNonMainThreadDetected=false'
+            local srcs=\ ../${emit}/bam.scala\ ../${emit}/http4s.scala
+            ;;
+        cot)
+            local deps='--dep org.typelevel::cats-effect:3.7.1
+                        --dep io.github.timwspence::cats-stm:0.13.5
+                        --dep org.http4s::http4s-ember-server:0.23.39
+                        --dep dev.zio::zio-interop-cats:23.1.0.15
                         -Dcats.effect.warnOnNonMainThreadDetected=false'
             local srcs=\ ../${emit}/bam.scala\ ../${emit}/http4s.scala
             ;;
@@ -76,7 +84,7 @@ function ba_() {
     [ $# -gt 0 ] || return
     local srcs args emit=ce
     case "$1" in
-        -ce|-cef|-zio|-ziof|-fs2|-zs)
+        -ce|-cef|-cot|-zio|-ziof|-fs2|-zs)
             local emit="${1#?}"
             shift
             ;;
@@ -96,6 +104,19 @@ function ba_() {
                         --dep org.http4s::http4s-dsl:0.23.39
                         --dep org.http4s::http4s-ember-client:0.23.39
                         --dep org.http4s::http4s-ember-server:0.23.39
+                        -Dcats.effect.warnOnNonMainThreadDetected=false'
+            local srcs=\ ../${emit}/bam_.scala\ ../${emit}/http4s_.scala
+            ;;
+        cot)
+            local deps='--dep org.typelevel::cats-effect:3.7.1
+                        --dep io.github.timwspence::cats-stm:0.13.5
+                        --dep io.circe::circe-generic:0.14.17
+                        --dep org.gnieh::fs2-data-json-circe:1.15.0
+                        --dep org.http4s::http4s-circe:0.23.39
+                        --dep org.http4s::http4s-dsl:0.23.39
+                        --dep org.http4s::http4s-ember-client:0.23.39
+                        --dep org.http4s::http4s-ember-server:0.23.39
+                        --dep dev.zio::zio-interop-cats:23.1.0.15
                         -Dcats.effect.warnOnNonMainThreadDetected=false'
             local srcs=\ ../${emit}/bam_.scala\ ../${emit}/http4s_.scala
             ;;
@@ -153,7 +174,7 @@ function ba_() {
                   --dep org.apache.avro:avro:1.12.2 \
                   --dep io.confluent:kafka-avro-serializer:8.4.1,exclude=org.apache.kafka%kafka-clients \
                   --dep com.rabbitmq:amqp-client:5.38.0 \
-                  --dep software.amazon.awssdk:sqs:2.59.15 \
+                  --dep software.amazon.awssdk:sqs:2.60.0 \
                   ${args#?} \
                   2>&1
 #                  -Dpisc.bioambients.communications.bind.address=localhost \
@@ -168,7 +189,7 @@ function baio() {
     [ $# -gt 0 ] || return
     local emit=ce
     case "$1" in
-        -ce|-cef|-zio|-ziof|-fs2|-zs)
+        -ce|-cef|-cot|-zio|-ziof|-fs2|-zs)
             local emit="${1#?}"
             shift
             ;;
@@ -179,7 +200,7 @@ function baio() {
             ;;
     esac
     case "$emit" in
-        fs2)
+        cot|fs2)
             local F=`grep 'type.F.=.' in/"$1".scala.in`
             local F=${F##*.}.
             ;;
